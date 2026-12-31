@@ -14,12 +14,15 @@ import {
 } from '../src/logic/upgrades';
 import { labCost, LAB_UPGRADES } from '../src/logic/lab';
 import { SKINS } from '../src/logic/skins';
+import { ARTIFACTS, artifactBonuses, rollArtifact } from '../src/logic/artifacts';
 import {
   clickPower,
   perSecond,
   achievementMult,
   comboMult,
   COMBO_MAX,
+  critChance,
+  offlineRate,
   useGameStore as store,
 } from '../src/store/useGameStore';
 import { bulkCost } from '../src/logic/upgrades';
@@ -78,6 +81,7 @@ const baseCalc = {
   frenzyUntil: 0,
   overdriveUntil: 0,
   unlockedAchievements: [],
+  artifacts: [],
 };
 check('achievementMult: 0 достижений → ×1', achievementMult(baseCalc) === 1);
 check(
@@ -151,6 +155,28 @@ check('import: успешно', okImport === true);
 check('import: пыль восстановлена', store.getState().dust === 12345);
 check('import: ядра восстановлены', store.getState().kernels === 3);
 check('import: мусор отклонён', store.getState().importSave('not json') === false);
+
+// --- артефакты ---
+check('артефакты: всего 12', ARTIFACTS.length === 12);
+check('бонусы пустые', artifactBonuses([]).click === 0 && artifactBonuses([]).buildings === 0);
+check('бонус stardust: +5% клик', artifactBonuses(['stardust']).click === 0.05);
+check('бонус crown: +50% клик и здания', artifactBonuses(['cosmic-crown']).click === 0.5 && artifactBonuses(['cosmic-crown']).buildings === 0.5);
+check('rollArtifact пустой: есть результат', rollArtifact([]) !== null);
+check('rollArtifact все собраны: null', rollArtifact(ARTIFACTS.map((a) => a.id)) === null);
+check('clickPower с артефактом: ×1.05', Math.abs(clickPower({ ...baseCalc, artifacts: ['stardust'] }) - 1.05) < 1e-9);
+check('perSecond с артефактом: +8%', Math.abs(perSecond({ ...baseCalc, artifacts: ['moon-crystal'], buildings: { drone: 1 } }) - 0.108) < 1e-9);
+check('critChance с артефактом: 4%', Math.abs(critChance({ ...baseCalc, artifacts: ['lens'] }) - 0.04) < 1e-9);
+check('offlineRate с артефактом: 0.6', Math.abs(offlineRate({ ...baseCalc, artifacts: ['hourglass'] }) - 0.6) < 1e-9);
+
+// выпадение артефакта при престиже (фиксируем Math.random = 0)
+store.getState().resetAll();
+store.setState({ totalEarnedRun: 1_000_000 });
+const origRandom = Math.random;
+Math.random = () => 0;
+store.getState().prestige();
+Math.random = origRandom;
+check('престиж: артефакт выпал', store.getState().artifacts.length === 1);
+check('престиж: тост артефакта установлен', store.getState().artifactToast !== null);
 
 // --- комбо ---
 check('combo: 1 = ×1', comboMult(1) === 1);

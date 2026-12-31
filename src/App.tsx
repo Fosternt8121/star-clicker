@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, FlaskConical, Settings, ShoppingBag, Trophy, Palette } from 'lucide-react';
+import { BarChart3, FlaskConical, Gem, Settings, ShoppingBag, Trophy, Palette } from 'lucide-react';
 import {
   useGameStore,
   perSecond,
@@ -19,6 +19,7 @@ import { SupernovaOverlay } from './components/SupernovaOverlay';
 import { Shop } from './components/Shop';
 import { Lab } from './components/Lab';
 import { Skins } from './components/Skins';
+import { Artifacts } from './components/Artifacts';
 import { AchievementsPanel } from './components/AchievementsPanel';
 import { StatsPanel } from './components/StatsPanel';
 import { ConfirmModal } from './components/ConfirmModal';
@@ -26,7 +27,7 @@ import { DailyBonus } from './components/DailyBonus';
 import { SettingsModal } from './components/SettingsModal';
 import { playSound } from './logic/sound';
 
-type Tab = 'shop' | 'lab' | 'skins' | 'achievements' | 'stats';
+type Tab = 'shop' | 'lab' | 'artifacts' | 'skins' | 'achievements' | 'stats';
 
 interface OfflineInfo {
   gain: number;
@@ -42,6 +43,7 @@ export default function App() {
 
   const newAchievement = useGameStore((s) => s.newAchievement);
   const cometToast = useGameStore((s) => s.cometToast);
+  const artifactToast = useGameStore((s) => s.artifactToast);
   const novaTrigger = useGameStore((s) => s.novaTrigger);
   const novaGain = useGameStore((s) => s.novaGain);
   const [nova, setNova] = useState<{ gain: number; key: number } | null>(null);
@@ -118,6 +120,14 @@ export default function App() {
     return () => clearTimeout(t);
   }, [cometToast]);
 
+  // тост артефакта
+  useEffect(() => {
+    if (!artifactToast) return;
+    playSound('achievement');
+    const t = setTimeout(() => useGameStore.getState().clearArtifactToast(), 3800);
+    return () => clearTimeout(t);
+  }, [artifactToast]);
+
   const achievementDef = newAchievement
     ? ACHIEVEMENTS.find((a) => a.id === newAchievement)
     : undefined;
@@ -148,7 +158,7 @@ export default function App() {
         <StarButton />
         <PrestigeBar />
 
-        <nav className="tabs tabs-5" role="tablist">
+        <nav className="tabs tabs-6" role="tablist">
           <button
             type="button"
             role="tab"
@@ -168,6 +178,16 @@ export default function App() {
           >
             <FlaskConical size={15} />
             <span className="tab-label">Лаборатория</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'artifacts'}
+            className={`tab ${tab === 'artifacts' ? 'tab-active' : ''}`}
+            onClick={() => setTab('artifacts')}
+          >
+            <Gem size={15} />
+            <span className="tab-label">Артефакты</span>
           </button>
           <button
             type="button"
@@ -203,6 +223,7 @@ export default function App() {
 
         {tab === 'shop' && <Shop />}
         {tab === 'lab' && <Lab />}
+        {tab === 'artifacts' && <Artifacts />}
         {tab === 'skins' && <Skins />}
         {tab === 'achievements' && <AchievementsPanel />}
         {tab === 'stats' && <StatsPanel />}
@@ -232,6 +253,16 @@ export default function App() {
           <div>
             <div className="toast-title">{cometToast.title}</div>
             <div className="toast-text">{cometToast.text}</div>
+          </div>
+        </div>
+      )}
+
+      {artifactToast && (
+        <div className="toast toast-artifact" role="status">
+          <span className="toast-icon">{artifactToast.icon}</span>
+          <div>
+            <div className="toast-title">Найден артефакт!</div>
+            <div className="toast-text">{artifactToast.name}</div>
           </div>
         </div>
       )}

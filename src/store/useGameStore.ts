@@ -12,6 +12,13 @@ import { ACHIEVEMENTS } from '../logic/achievements';
 import { LAB_UPGRADES, labCost } from '../logic/lab';
 import { SKINS } from '../logic/skins';
 import {
+  artifactBonuses,
+  rollArtifact,
+  ARTIFACT_COMET_CHANCE,
+  ARTIFACT_PRESTIGE_CHANCE,
+} from '../logic/artifacts';
+import type { ArtifactDef } from '../logic/artifacts';
+import {
   rollCometType,
   FRENZY_MULT,
   OVERDRIVE_MULT,
@@ -54,6 +61,7 @@ interface SaveData {
   prestigeCount: number;
   unlockedAchievements: string[];
   ownedSkins: string[];
+  artifacts: string[];
   skin: string;
   frenzyUntil: number;
   overdriveUntil: number;
@@ -82,6 +90,7 @@ function defaultSave(): SaveData {
     prestigeCount: 0,
     unlockedAchievements: [],
     ownedSkins: ['gold'],
+    artifacts: [],
     skin: 'gold',
     frenzyUntil: 0,
     overdriveUntil: 0,
@@ -110,6 +119,7 @@ function parseSave(raw: string): SaveData | null {
       ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length > 0
         ? parsed.ownedSkins
         : ['gold'],
+      artifacts: Array.isArray(parsed.artifacts) ? parsed.artifacts : [],
     };
   } catch {
     return null;
@@ -140,6 +150,7 @@ function currentSaveData(): SaveData {
     prestigeCount: s.prestigeCount,
     unlockedAchievements: s.unlockedAchievements,
     ownedSkins: s.ownedSkins,
+    artifacts: s.artifacts,
     skin: s.skin,
     frenzyUntil: s.frenzyUntil,
     overdriveUntil: s.overdriveUntil,
@@ -181,6 +192,7 @@ export interface CalcState {
   frenzyUntil: number;
   overdriveUntil: number;
   unlockedAchievements: string[];
+  artifacts: string[];
 }
 
 /** Каждое достижение даёт +2% к доходу (клик и ферма) */
@@ -197,7 +209,8 @@ export function clickPower(s: CalcState, now = Date.now()): number {
   let mult =
     kernelMultiplier(s.kernels) *
     2 ** (s.lab['finger'] ?? 0) *
-    achievementMult(s);
+    achievementMult(s) *
+    (1 + artifactBonuses(s.artifacts ?? []).click);
   if (s.frenzyUntil > now) mult *= FRENZY_MULT;
   return base * mult;
 }
@@ -212,13 +225,17 @@ export function perSecond(s: CalcState, now = Date.now()): number {
   let mult =
     kernelMultiplier(s.kernels) *
     2 ** (s.lab['factory'] ?? 0) *
-    achievementMult(s);
+    achievementMult(s) *
+    (1 + artifactBonuses(s.artifacts ?? []).buildings);
   if (s.overdriveUntil > now) mult *= OVERDRIVE_MULT;
   return sum * mult;
 }
 
 export function critChance(s: CalcState): number {
-  return Math.min(0.6, 0.02 + 0.02 * (s.lab['crit'] ?? 0));
+  return Math.min(
+    0.6,
+    0.02 + 0.02 * (s.lab['crit'] ?? 0) + artifactBonuses(s.artifacts ?? []).crit,
+  );
 }
 
 export function critMult(s: CalcState): number {
@@ -243,7 +260,7 @@ export function offlineCapMs(s: CalcState): number {
 }
 
 export function offlineRate(s: CalcState): number {
-  return OFFLINE_BASE_RATE + 0.08 * (s.lab['offline'] ?? 0);
+  return OFFLINE_BASE_RATE + 0.08 * (s.lab['offline'] ?? 0) + artifactBonuses(s.artifacts ?? []).offline;
 }
 
 /* ---------- ежедневный бонус ---------- */
@@ -290,6 +307,7 @@ export interface GameState extends SaveData {
   lastClickAt: number;
   /** тост поймавшей кометы */
   cometToast: CometToast | null;
+  artifactToast: ArtifactDef | null;
   /** счётчик запусков анимации сверхновой (не сохраняется) */
   novaTrigger: number;
   /** сколько ядер дал последний престиж — для оверлея */
@@ -308,6 +326,7 @@ export interface GameState extends SaveData {
   checkAchievements: () => void;
   clearNewAchievement: () => void;
   clearCometToast: () => void;
+  clearArtifactToast: () => void;
   claimDaily: () => DailyReward | null;
   exportSave: () => string;
   importSave: (raw: string) => boolean;
@@ -320,6 +339,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   combo: 0,
   lastClickAt: 0,
   cometToast: null,
+  artifactToast: null,
   novaTrigger: 0,
   novaGain: 0,
 
@@ -460,6 +480,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
       toast = { icon: '⚡', title: 'Сверхразгон!', text: `Ферма ×${OVERDRIVE_MULT} на ${OVERDRIVE_MS / 1000} с` };
     }
     set({ cometToast: toast });
+    if (Math.random() < ARTIFACT_COMET_CHANCE) {
+      const found = rollArtifact(s.artifacts);
+      if (found) {
+        set((st) => ({
+          artifacts: [...st.artifacts, found.id],
+          artifactToast: found,
+        }));
+      }
+    }
     get().checkAchievements();
     schedulePersist();
   },
@@ -501,6 +530,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
       novaTrigger: s.novaTrigger + 1,
       novaGain: gain,
     });
+    if (Math.random() < ARTIFACT_PRESTIGE_CHANCE) {
+      const found = rollArtifact(s.artifacts);
+      if (found) {
+        set((st) => ({
+          artifacts: [...st.artifacts, found.id],
+          artifactToast: found,
+        }));
+      }
+    }
     get().checkAchievements();
     persist();
     return gain;
@@ -535,6 +573,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       maxCombo: s.stats.maxCombo,
       maxLabLevel: Math.max(0, ...LAB_UPGRADES.map((u) => s.lab[u.id] ?? 0)),
       skinsOwned: s.ownedSkins.length,
+      artifacts: s.artifacts.length,
     };
     const newly = ACHIEVEMENTS.filter(
       (a) => !s.unlockedAchievements.includes(a.id) && a.check(stats),
@@ -550,6 +589,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   clearNewAchievement: () => set({ newAchievement: null }),
 
   clearCometToast: () => set({ cometToast: null }),
+
+  clearArtifactToast: () => set({ artifactToast: null }),
 
   claimDaily: () => {
     const s = get();
@@ -573,14 +614,14 @@ export const useGameStore = create<GameState>()((set, get) => ({
   importSave: (raw) => {
     const parsed = parseSave(raw.trim());
     if (!parsed) return false;
-    set({ ...parsed, newAchievement: null, cometToast: null });
+    set({ ...parsed, newAchievement: null, cometToast: null, artifactToast: null });
     get().checkAchievements();
     persist();
     return true;
   },
 
   resetAll: () => {
-    set({ ...defaultSave(), newAchievement: null, cometToast: null });
+    set({ ...defaultSave(), newAchievement: null, cometToast: null, artifactToast: null });
     persist();
   },
 }));

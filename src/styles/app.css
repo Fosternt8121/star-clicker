@@ -319,6 +319,11 @@
   gap: 4px;
 }
 
+.tabs-6 {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+
 .tab {
   display: flex;
   align-items: center;
@@ -332,10 +337,15 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.tabs-5 .tab {
+.tabs-5 .tab,
+.tabs-6 .tab {
   flex-direction: column;
   gap: 3px;
   padding: 8px 2px;
+}
+
+.tabs-6 .tab-label {
+  font-size: 9px;
 }
 
 .tab-label {
@@ -1436,6 +1446,131 @@
   font-size: 12px;
   color: var(--mint);
   text-align: center;
+}
+
+
+/* ---------- артефакты ---------- */
+
+.artifacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.artifacts-summary {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.artifacts-count {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+
+.artifacts-bonuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.artifacts-hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.artifacts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.artifact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 8px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.artifact-owned {
+  animation: artifact-in 0.35s ease;
+}
+
+.artifact-owned.artifact-common {
+  border-color: rgba(156, 163, 175, 0.55);
+}
+
+.artifact-owned.artifact-rare {
+  border-color: rgba(96, 165, 250, 0.6);
+  box-shadow: 0 0 16px rgba(96, 165, 250, 0.18);
+}
+
+.artifact-owned.artifact-epic {
+  border-color: rgba(192, 132, 252, 0.65);
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.24);
+}
+
+.artifact-owned.artifact-legendary {
+  border-color: rgba(251, 191, 36, 0.75);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.3);
+}
+
+.artifact-locked {
+  opacity: 0.42;
+  filter: grayscale(0.6);
+}
+
+.artifact-icon {
+  font-size: 28px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+
+.artifact-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.artifact-rarity {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.artifact-desc {
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.3;
+}
+
+@keyframes artifact-in {
+  from {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.toast-artifact {
+  border-color: rgba(192, 132, 252, 0.6);
+  box-shadow: 0 0 24px rgba(192, 132, 252, 0.35);
+}
+
+.toast-artifact .toast-text {
+  color: #d8b4fe;
 }
 
 /* ---------- reduced motion ---------- */

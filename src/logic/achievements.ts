@@ -163,6 +163,20 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => s.maxCombo >= 50,
   },
   {
+    id: 'artifacts-5',
+    name: 'Коллекционер',
+    desc: 'Найти 5 артефактов',
+    icon: '📦',
+    check: (s) => s.artifacts >= 5,
+  },
+  {
+    id: 'artifacts-all',
+    name: 'Хранитель реликвий',
+    desc: 'Собрать все 12 артефактов',
+    icon: '🏆',
+    check: (s) => s.artifacts >= 12,
+  },
+  {
     id: 'ps-1m',
     name: 'Миллион в секунду',
     desc: 'Разогнать ферму до 1 млн пыли/сек',

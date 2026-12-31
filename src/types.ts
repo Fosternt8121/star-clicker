@@ -25,6 +25,7 @@ export interface AchievementStats {
   maxLabLevel: number;
   skinsOwned: number;
   maxCombo: number;
+  artifacts: number;
 }
 
 export interface AchievementDef {
