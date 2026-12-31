@@ -272,6 +272,11 @@
   border-radius: var(--radius-md);
 }
 
+.tabs-5 {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
 .tab {
   display: flex;
   align-items: center;
@@ -283,6 +288,17 @@
   font-weight: 600;
   color: var(--text-2);
   transition: background 0.15s, color 0.15s;
+}
+
+.tabs-5 .tab {
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 2px;
+}
+
+.tab-label {
+  font-size: 10px;
+  letter-spacing: 0.2px;
 }
 
 .tab-active {
@@ -298,6 +314,264 @@
   background: rgba(255, 255, 255, 0.06);
   padding: 1px 7px;
   border-radius: 999px;
+}
+
+/* ---------- баффы ---------- */
+
+.buffs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip-buff {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.12));
+  border-color: rgba(251, 191, 36, 0.45);
+  color: var(--gold);
+  animation: buff-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes buff-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(251, 191, 36, 0);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+  }
+}
+
+/* ---------- комета ---------- */
+
+.comet {
+  position: fixed;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  padding: 14px 18px 14px 8px;
+  animation: comet-fly linear forwards;
+  will-change: transform;
+}
+
+@keyframes comet-fly {
+  from {
+    transform: translateX(-90px);
+  }
+  to {
+    transform: translateX(calc(100vw + 90px));
+  }
+}
+
+.comet-head {
+  font-size: 34px;
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8));
+}
+
+.comet-tail {
+  width: 90px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.7));
+  margin-right: -6px;
+}
+
+.comet:active .comet-head {
+  transform: scale(1.25);
+}
+
+/* ---------- крит и частицы ---------- */
+
+.float-crit {
+  font-size: 26px;
+  color: #fff7ed;
+  text-shadow:
+    0 0 14px rgba(251, 191, 36, 0.95),
+    0 2px 10px rgba(2, 6, 32, 0.9);
+}
+
+.particle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  animation: particle-fly 0.65s ease-out forwards;
+}
+
+@keyframes particle-fly {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.3);
+  }
+}
+
+/* ---------- вехи зданий ---------- */
+
+.card-milestone {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* ---------- лаборатория ---------- */
+
+.lab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lab-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 16px;
+  text-align: center;
+  font-size: 15px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: var(--radius-lg);
+}
+
+.lab-balance .gold {
+  color: var(--gold);
+}
+
+.lab-balance-hint {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.lab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-core {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  box-shadow: 0 8px 22px -10px rgba(245, 158, 11, 0.7);
+}
+
+.btn-core:disabled {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+}
+
+.card-next {
+  color: var(--text-2);
+}
+
+/* ---------- скины ---------- */
+
+.skins-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.skin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px 14px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.skin-card-current {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.08), rgba(251, 191, 36, 0.02));
+}
+
+.skin-preview {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.15));
+}
+
+.skin-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.skin-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-3);
+  min-height: 30px;
+}
+
+.skin-card .btn {
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+
+.btn-equipped {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--mint);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  cursor: default;
+}
+
+/* ---------- статистика ---------- */
+
+.stats-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stats-block {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.stats-block-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 0 0 10px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(148, 163, 255, 0.08);
+}
+
+.stat-row:last-child {
+  border-bottom: none;
+}
+
+.stat-row-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.stat-row-value {
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* ---------- магазин ---------- */
@@ -631,6 +905,17 @@
     opacity: 0;
     transform: translateX(-50%) translateY(-24px) scale(0.9);
   }
+}
+
+/* тост кометы — снизу, чтобы не спорить с достижениями */
+.toast-comet {
+  top: auto;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.toast-comet .toast-text {
+  color: var(--violet-2);
 }
 
 /* ---------- reduced motion ---------- */

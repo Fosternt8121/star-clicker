@@ -8,8 +8,12 @@ import {
   upgradeCost,
   prestigeGain,
   kernelMultiplier,
+  milestoneMult,
+  nextMilestoneIn,
   BUILDINGS,
 } from '../src/logic/upgrades';
+import { labCost, LAB_UPGRADES } from '../src/logic/lab';
+import { SKINS } from '../src/logic/skins';
 import { renderToString } from 'react-dom/server';
 import { createElement } from 'react';
 import App from '../src/App';
@@ -34,6 +38,16 @@ check('prestige: 1 млн → 1 ядро', prestigeGain(1_000_000) === 1);
 check('prestige: 4 млн → 2 ядра', prestigeGain(4_000_000) === 2);
 check('prestige: 999 999 → 0', prestigeGain(999_999) === 0);
 check('kernel: ×1.3 при 3 ядрах', kernelMultiplier(3) === 1.3);
+
+// --- вехи и лаборатория ---
+check('milestone: 24 → ×1', milestoneMult(24) === 1);
+check('milestone: 25 → ×2', milestoneMult(25) === 2);
+check('milestone: 74 → ×4', milestoneMult(74) === 4);
+check('milestone: до следующей ×2 через 5', nextMilestoneIn(20) === 5);
+check('lab: базовая цена = base', labCost(LAB_UPGRADES[0], 0) === 1);
+check('lab: рост ×4', labCost(LAB_UPGRADES[0], 1) === 4);
+check('skins: 6 штук', SKINS.length === 6);
+check('skins: золотая бесплатная', SKINS[0].price.amount === 0);
 
 // --- форматирование ---
 check('format: 1234 → с разделением', formatNumber(1234).length === 5);

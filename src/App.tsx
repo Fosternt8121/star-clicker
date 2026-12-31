@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { Settings, Trophy } from 'lucide-react';
+import { BarChart3, FlaskConical, Settings, ShoppingBag, Trophy, Palette } from 'lucide-react';
 import {
   useGameStore,
   perSecond,
   MIN_OFFLINE_MS,
-  OFFLINE_CAP_MS,
 } from './store/useGameStore';
+import { offlineCapMs } from './store/useGameStore';
 import { formatDuration, formatNumber } from './logic/format';
 import { ACHIEVEMENTS } from './logic/achievements';
 import { StarField } from './components/StarField';
 import { StatsHeader } from './components/StatsHeader';
+import { BuffBar } from './components/BuffBar';
 import { StarButton } from './components/StarButton';
+import { CometLayer } from './components/CometLayer';
 import { PrestigeBar } from './components/PrestigeBar';
 import { Shop } from './components/Shop';
+import { Lab } from './components/Lab';
+import { Skins } from './components/Skins';
 import { AchievementsPanel } from './components/AchievementsPanel';
+import { StatsPanel } from './components/StatsPanel';
 import { ConfirmModal } from './components/ConfirmModal';
 
-type Tab = 'shop' | 'achievements';
+type Tab = 'shop' | 'lab' | 'skins' | 'achievements' | 'stats';
 
 interface OfflineInfo {
   gain: number;
@@ -29,7 +34,7 @@ export default function App() {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const newAchievement = useGameStore((s) => s.newAchievement);
-  const unlockedCount = useGameStore((s) => s.unlockedAchievements.length);
+  const cometToast = useGameStore((s) => s.cometToast);
 
   // игровой тик: начисляем пыль от зданий
   useEffect(() => {
@@ -51,9 +56,10 @@ export default function App() {
     const s = useGameStore.getState();
     const away = Date.now() - s.lastSeen;
     if (away > MIN_OFFLINE_MS && perSecond(s) > 0) {
+      const cap = offlineCapMs(s);
       const gain = s.applyOffline(away);
       if (gain >= 1) {
-        setOffline({ gain, awayMs: Math.min(away, OFFLINE_CAP_MS) });
+        setOffline({ gain, awayMs: Math.min(away, cap) });
       }
     }
   }, []);
@@ -65,6 +71,13 @@ export default function App() {
     return () => clearTimeout(t);
   }, [newAchievement]);
 
+  // тост кометы
+  useEffect(() => {
+    if (!cometToast) return;
+    const t = setTimeout(() => useGameStore.getState().clearCometToast(), 3200);
+    return () => clearTimeout(t);
+  }, [cometToast]);
+
   const achievementDef = newAchievement
     ? ACHIEVEMENTS.find((a) => a.id === newAchievement)
     : undefined;
@@ -72,6 +85,7 @@ export default function App() {
   return (
     <div className="app">
       <StarField />
+      <CometLayer />
 
       <header className="app-header">
         <div className="app-title">
@@ -90,10 +104,11 @@ export default function App() {
 
       <main className="app-main">
         <StatsHeader />
+        <BuffBar />
         <StarButton />
         <PrestigeBar />
 
-        <nav className="tabs" role="tablist">
+        <nav className="tabs tabs-5" role="tablist">
           <button
             type="button"
             role="tab"
@@ -101,7 +116,28 @@ export default function App() {
             className={`tab ${tab === 'shop' ? 'tab-active' : ''}`}
             onClick={() => setTab('shop')}
           >
-            🛒 Магазин
+            <ShoppingBag size={15} />
+            <span className="tab-label">Магазин</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'lab'}
+            className={`tab ${tab === 'lab' ? 'tab-active' : ''}`}
+            onClick={() => setTab('lab')}
+          >
+            <FlaskConical size={15} />
+            <span className="tab-label">Лаборатория</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'skins'}
+            className={`tab ${tab === 'skins' ? 'tab-active' : ''}`}
+            onClick={() => setTab('skins')}
+          >
+            <Palette size={15} />
+            <span className="tab-label">Скины</span>
           </button>
           <button
             type="button"
@@ -110,14 +146,26 @@ export default function App() {
             className={`tab ${tab === 'achievements' ? 'tab-active' : ''}`}
             onClick={() => setTab('achievements')}
           >
-            <Trophy size={16} /> Достижения
-            <span className="tab-count">
-              {unlockedCount}/{ACHIEVEMENTS.length}
-            </span>
+            <Trophy size={15} />
+            <span className="tab-label">Награды</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'stats'}
+            className={`tab ${tab === 'stats' ? 'tab-active' : ''}`}
+            onClick={() => setTab('stats')}
+          >
+            <BarChart3 size={15} />
+            <span className="tab-label">Статы</span>
           </button>
         </nav>
 
-        {tab === 'shop' ? <Shop /> : <AchievementsPanel />}
+        {tab === 'shop' && <Shop />}
+        {tab === 'lab' && <Lab />}
+        {tab === 'skins' && <Skins />}
+        {tab === 'achievements' && <AchievementsPanel />}
+        {tab === 'stats' && <StatsPanel />}
       </main>
 
       {achievementDef && (
@@ -130,6 +178,16 @@ export default function App() {
         </div>
       )}
 
+      {cometToast && (
+        <div className="toast toast-comet" role="status">
+          <span className="toast-icon">{cometToast.icon}</span>
+          <div>
+            <div className="toast-title">{cometToast.title}</div>
+            <div className="toast-text">{cometToast.text}</div>
+          </div>
+        </div>
+      )}
+
       {offline && (
         <div className="modal-scrim" onClick={() => setOffline(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -137,9 +195,8 @@ export default function App() {
             <h2>С возвращением!</h2>
             <p>
               Пока вас не было ({formatDuration(offline.awayMs)}), космическая ферма
-              собрала{' '}
-              <strong className="gold">{formatNumber(offline.gain)}</strong> звёздной
-              пыли.
+              собрала <strong className="gold">{formatNumber(offline.gain)}</strong>{' '}
+              звёздной пыли.
             </p>
             <button
               type="button"
@@ -155,7 +212,7 @@ export default function App() {
       {confirmReset && (
         <ConfirmModal
           title="Сбросить весь прогресс?"
-          text="Пыль, здания, улучшения, ядра и достижения будут стёрты навсегда. Это действие нельзя отменить."
+          text="Пыль, здания, улучшения, ядра, скины и достижения будут стёрты навсегда. Это действие нельзя отменить."
           confirmLabel="Сбросить"
           onCancel={() => setConfirmReset(false)}
           onConfirm={() => {

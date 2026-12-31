@@ -19,6 +19,11 @@ export interface AchievementStats {
   buildings: Record<string, number>;
   prestigeCount: number;
   kernels: number;
+  bestPs: number;
+  cometsCaught: number;
+  crits: number;
+  maxLabLevel: number;
+  skinsOwned: number;
 }
 
 export interface AchievementDef {
@@ -34,4 +39,14 @@ export interface FloatingNumber {
   x: number;
   y: number;
   value: string;
+  crit: boolean;
+}
+
+export interface Particle {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  color: string;
 }

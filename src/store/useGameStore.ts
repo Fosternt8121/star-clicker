@@ -6,18 +6,40 @@ import {
   kernelMultiplier,
   prestigeGain,
   getUpgrade,
+  milestoneMult,
 } from '../logic/upgrades';
 import { ACHIEVEMENTS } from '../logic/achievements';
+import { LAB_UPGRADES, labCost } from '../logic/lab';
+import { SKINS } from '../logic/skins';
+import {
+  rollCometType,
+  FRENZY_MULT,
+  OVERDRIVE_MULT,
+  OVERDRIVE_MS,
+} from '../logic/comets';
+import { formatNumber } from '../logic/format';
 import type { AchievementStats } from '../types';
 
 const SAVE_KEY = 'star-clicker-save-v1';
 
-/** Максимум времени, за который начисляется офлайн-доход */
-export const OFFLINE_CAP_MS = 8 * 60 * 60 * 1000; // 8 часов
-/** Офлайн-доход идёт на половинной скорости */
-export const OFFLINE_RATE = 0.5;
+/** Базовый офлайн-кап и скорость (растут с прокачкой «Ночной дозор») */
+const OFFLINE_BASE_CAP_MS = 8 * 60 * 60 * 1000;
+const OFFLINE_BASE_RATE = 0.5;
 /** Меньше этой отлучки — не показываем окно «с возвращением» */
 export const MIN_OFFLINE_MS = 60_000;
+
+export interface GameStats {
+  playtimeMs: number;
+  bestPs: number;
+  cometsCaught: number;
+  crits: number;
+}
+
+export interface CometToast {
+  icon: string;
+  title: string;
+  text: string;
+}
 
 interface SaveData {
   dust: number;
@@ -26,15 +48,21 @@ interface SaveData {
   totalClicks: number;
   buildings: Record<string, number>;
   clickUpgrades: Record<string, number>;
+  lab: Record<string, number>;
   kernels: number;
   prestigeCount: number;
   unlockedAchievements: string[];
+  ownedSkins: string[];
+  skin: string;
+  frenzyUntil: number;
+  overdriveUntil: number;
+  stats: GameStats;
   lastSeen: number;
 }
 
 function zeroCounts(): Record<string, number> {
   const r: Record<string, number> = {};
-  for (const u of [...BUILDINGS, ...CLICK_UPGRADES]) r[u.id] = 0;
+  for (const u of [...BUILDINGS, ...CLICK_UPGRADES, ...LAB_UPGRADES]) r[u.id] = 0;
   return r;
 }
 
@@ -46,9 +74,15 @@ function defaultSave(): SaveData {
     totalClicks: 0,
     buildings: zeroCounts(),
     clickUpgrades: zeroCounts(),
+    lab: zeroCounts(),
     kernels: 0,
     prestigeCount: 0,
     unlockedAchievements: [],
+    ownedSkins: ['gold'],
+    skin: 'gold',
+    frenzyUntil: 0,
+    overdriveUntil: 0,
+    stats: { playtimeMs: 0, bestPs: 0, cometsCaught: 0, crits: 0 },
     lastSeen: Date.now(),
   };
 }
@@ -64,9 +98,14 @@ function loadSave(): SaveData {
       ...parsed,
       buildings: { ...base.buildings, ...(parsed.buildings ?? {}) },
       clickUpgrades: { ...base.clickUpgrades, ...(parsed.clickUpgrades ?? {}) },
+      lab: { ...base.lab, ...(parsed.lab ?? {}) },
+      stats: { ...base.stats, ...(parsed.stats ?? {}) },
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
         ? parsed.unlockedAchievements
         : [],
+      ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length > 0
+        ? parsed.ownedSkins
+        : ['gold'],
     };
   } catch {
     return defaultSave();
@@ -82,9 +121,15 @@ function persist(): void {
     totalClicks: s.totalClicks,
     buildings: s.buildings,
     clickUpgrades: s.clickUpgrades,
+    lab: s.lab,
     kernels: s.kernels,
     prestigeCount: s.prestigeCount,
     unlockedAchievements: s.unlockedAchievements,
+    ownedSkins: s.ownedSkins,
+    skin: s.skin,
+    frenzyUntil: s.frenzyUntil,
+    overdriveUntil: s.overdriveUntil,
+    stats: s.stats,
     lastSeen: Date.now(),
   };
   try {
@@ -107,49 +152,103 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/** Сила клика: база 1 + улучшения, всё умножается на множитель ядер */
-export function clickPower(s: Pick<GameState, 'clickUpgrades' | 'kernels'>): number {
-  let base = 1;
-  for (const u of CLICK_UPGRADES) base += u.power * (s.clickUpgrades[u.id] ?? 0);
-  return base * kernelMultiplier(s.kernels);
+/** Всё, что нужно для расчёта силы клика и производства */
+export interface CalcState {
+  clickUpgrades: Record<string, number>;
+  buildings: Record<string, number>;
+  kernels: number;
+  lab: Record<string, number>;
+  frenzyUntil: number;
+  overdriveUntil: number;
 }
 
-/** Пыль в секунду от зданий с множителем ядер */
-export function perSecond(s: Pick<GameState, 'buildings' | 'kernels'>): number {
+/** Сила клика: база + улучшения, × ядра, × лаборатория, × исступление */
+export function clickPower(s: CalcState, now = Date.now()): number {
+  let base = 1;
+  for (const u of CLICK_UPGRADES) base += u.power * (s.clickUpgrades[u.id] ?? 0);
+  let mult = kernelMultiplier(s.kernels) * 2 ** (s.lab['finger'] ?? 0);
+  if (s.frenzyUntil > now) mult *= FRENZY_MULT;
+  return base * mult;
+}
+
+/** Пыль в секунду: здания с вехами, × ядра, × лаборатория, × сверхразгон */
+export function perSecond(s: CalcState, now = Date.now()): number {
   let sum = 0;
-  for (const b of BUILDINGS) sum += b.power * (s.buildings[b.id] ?? 0);
-  return sum * kernelMultiplier(s.kernels);
+  for (const b of BUILDINGS) {
+    const c = s.buildings[b.id] ?? 0;
+    sum += b.power * c * milestoneMult(c);
+  }
+  let mult = kernelMultiplier(s.kernels) * 2 ** (s.lab['factory'] ?? 0);
+  if (s.overdriveUntil > now) mult *= OVERDRIVE_MULT;
+  return sum * mult;
+}
+
+export function critChance(s: CalcState): number {
+  return Math.min(0.6, 0.02 + 0.02 * (s.lab['crit'] ?? 0));
+}
+
+export function critMult(s: CalcState): number {
+  return 10 + 5 * (s.lab['critPower'] ?? 0);
+}
+
+export function offlineCapMs(s: CalcState): number {
+  return OFFLINE_BASE_CAP_MS + 2 * 60 * 60 * 1000 * (s.lab['offline'] ?? 0);
+}
+
+export function offlineRate(s: CalcState): number {
+  return OFFLINE_BASE_RATE + 0.08 * (s.lab['offline'] ?? 0);
+}
+
+export interface ClickResult {
+  gain: number;
+  crit: boolean;
 }
 
 export interface GameState extends SaveData {
   /** только что открытое достижение — для тоста */
   newAchievement: string | null;
-  click: () => number;
+  /** тост поймавшей кометы */
+  cometToast: CometToast | null;
+
+  click: () => ClickResult;
   buyBuilding: (id: string) => void;
   buyClickUpgrade: (id: string) => void;
+  buyLab: (id: string) => void;
+  buySkin: (id: string) => boolean;
+  equipSkin: (id: string) => void;
+  catchComet: () => void;
   tick: (dtMs: number) => void;
   prestige: () => number;
   applyOffline: (awayMs: number) => number;
   checkAchievements: () => void;
   clearNewAchievement: () => void;
+  clearCometToast: () => void;
   resetAll: () => void;
 }
 
 export const useGameStore = create<GameState>()((set, get) => ({
   ...loadSave(),
   newAchievement: null,
+  cometToast: null,
 
   click: () => {
-    const gain = clickPower(get());
+    const s = get();
+    const now = Date.now();
+    const isCrit = Math.random() < critChance(s);
+    let gain = clickPower(s, now);
+    if (isCrit) gain *= critMult(s);
     set((st) => ({
       dust: st.dust + gain,
       totalEarned: st.totalEarned + gain,
       totalEarnedRun: st.totalEarnedRun + gain,
       totalClicks: st.totalClicks + 1,
+      stats: isCrit
+        ? { ...st.stats, crits: st.stats.crits + 1 }
+        : st.stats,
     }));
     get().checkAchievements();
     schedulePersist();
-    return gain;
+    return { gain, crit: isCrit };
   },
 
   buyBuilding: (id) => {
@@ -181,13 +280,104 @@ export const useGameStore = create<GameState>()((set, get) => ({
     schedulePersist();
   },
 
+  buyLab: (id) => {
+    const def = LAB_UPGRADES.find((u) => u.id === id);
+    if (!def) return;
+    const s = get();
+    const lvl = s.lab[id] ?? 0;
+    if (lvl >= def.maxLevel) return;
+    const cost = labCost(def, lvl);
+    if (s.kernels < cost) return;
+    set((st) => ({
+      kernels: st.kernels - cost,
+      lab: { ...st.lab, [id]: lvl + 1 },
+    }));
+    get().checkAchievements();
+    schedulePersist();
+  },
+
+  buySkin: (id) => {
+    const def = SKINS.find((s) => s.id === id);
+    if (!def) return false;
+    const s = get();
+    if (s.ownedSkins.includes(id)) return false;
+    if (def.price.currency === 'dust') {
+      if (s.dust < def.price.amount) return false;
+      set((st) => ({
+        dust: st.dust - def.price.amount,
+        ownedSkins: [...st.ownedSkins, id],
+        skin: id,
+      }));
+    } else {
+      if (s.kernels < def.price.amount) return false;
+      set((st) => ({
+        kernels: st.kernels - def.price.amount,
+        ownedSkins: [...st.ownedSkins, id],
+        skin: id,
+      }));
+    }
+    get().checkAchievements();
+    schedulePersist();
+    return true;
+  },
+
+  equipSkin: (id) => {
+    const s = get();
+    if (!s.ownedSkins.includes(id)) return;
+    set({ skin: id });
+    schedulePersist();
+  },
+
+  catchComet: () => {
+    const s = get();
+    const now = Date.now();
+    const type = rollCometType();
+    let toast: CometToast;
+    if (type === 'lucky') {
+      const gain = Math.max(
+        perSecond(s, now) * 90,
+        clickPower(s, now) * 30,
+        100,
+      );
+      set((st) => ({
+        dust: st.dust + gain,
+        totalEarned: st.totalEarned + gain,
+        totalEarnedRun: st.totalEarnedRun + gain,
+        stats: { ...st.stats, cometsCaught: st.stats.cometsCaught + 1 },
+      }));
+      toast = { icon: '🍀', title: 'Комета поймана!', text: `+${formatNumber(gain)} пыли` };
+    } else if (type === 'frenzy') {
+      const durMs = (30 + 10 * (s.lab['frenzy'] ?? 0)) * 1000;
+      set((st) => ({
+        frenzyUntil: Math.max(st.frenzyUntil, now) + durMs,
+        stats: { ...st.stats, cometsCaught: st.stats.cometsCaught + 1 },
+      }));
+      toast = { icon: '🔥', title: 'Исступление!', text: `Клик ×${FRENZY_MULT} на ${Math.round(durMs / 1000)} с` };
+    } else {
+      set((st) => ({
+        overdriveUntil: Math.max(st.overdriveUntil, now) + OVERDRIVE_MS,
+        stats: { ...st.stats, cometsCaught: st.stats.cometsCaught + 1 },
+      }));
+      toast = { icon: '⚡', title: 'Сверхразгон!', text: `Ферма ×${OVERDRIVE_MULT} на ${OVERDRIVE_MS / 1000} с` };
+    }
+    set({ cometToast: toast });
+    get().checkAchievements();
+    schedulePersist();
+  },
+
   tick: (dtMs) => {
-    const gain = perSecond(get()) * (dtMs / 1000);
-    if (gain <= 0) return;
+    const s = get();
+    const ps = perSecond(s);
+    const gain = ps * (dtMs / 1000);
     set((st) => ({
       dust: st.dust + gain,
       totalEarned: st.totalEarned + gain,
       totalEarnedRun: st.totalEarnedRun + gain,
+      stats: {
+        ...st.stats,
+        playtimeMs: st.stats.playtimeMs + dtMs,
+        bestPs: Math.max(st.stats.bestPs, ps),
+      },
     }));
     get().checkAchievements();
   },
@@ -196,13 +386,17 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const s = get();
     const gain = prestigeGain(s.totalEarnedRun);
     if (gain < 1) return 0;
+    const seedLvl = s.lab['seed'] ?? 0;
+    const startDust = seedLvl > 0 ? 10 ** (2 + seedLvl) : 0;
     set({
-      dust: 0,
-      totalEarnedRun: 0,
+      dust: startDust,
+      totalEarnedRun: startDust,
       buildings: zeroCounts(),
       clickUpgrades: zeroCounts(),
       kernels: s.kernels + gain,
       prestigeCount: s.prestigeCount + 1,
+      frenzyUntil: 0,
+      overdriveUntil: 0,
     });
     get().checkAchievements();
     persist();
@@ -210,8 +404,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   applyOffline: (awayMs) => {
-    const capped = Math.min(awayMs, OFFLINE_CAP_MS);
-    const gain = perSecond(get()) * (capped / 1000) * OFFLINE_RATE;
+    const s = get();
+    const capped = Math.min(awayMs, offlineCapMs(s));
+    const gain = perSecond(s) * (capped / 1000) * offlineRate(s);
     if (gain <= 0) return 0;
     set((st) => ({
       dust: st.dust + gain,
@@ -231,6 +426,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
       buildings: s.buildings,
       prestigeCount: s.prestigeCount,
       kernels: s.kernels,
+      bestPs: s.stats.bestPs,
+      cometsCaught: s.stats.cometsCaught,
+      crits: s.stats.crits,
+      maxLabLevel: Math.max(0, ...LAB_UPGRADES.map((u) => s.lab[u.id] ?? 0)),
+      skinsOwned: s.ownedSkins.length,
     };
     const newly = ACHIEVEMENTS.filter(
       (a) => !s.unlockedAchievements.includes(a.id) && a.check(stats),
@@ -245,8 +445,10 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   clearNewAchievement: () => set({ newAchievement: null }),
 
+  clearCometToast: () => set({ cometToast: null }),
+
   resetAll: () => {
-    set({ ...defaultSave(), newAchievement: null });
+    set({ ...defaultSave(), newAchievement: null, cometToast: null });
     persist();
   },
 }));

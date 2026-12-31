@@ -4,11 +4,10 @@ import { formatNumber, formatRate } from '../logic/format';
 export function StatsHeader() {
   const dust = useGameStore((s) => s.dust);
   const kernels = useGameStore((s) => s.kernels);
-  const buildings = useGameStore((s) => s.buildings);
-  const clickUpgrades = useGameStore((s) => s.clickUpgrades);
+  const state = useGameStore();
 
-  const ps = perSecond({ buildings, kernels });
-  const cp = clickPower({ clickUpgrades, kernels });
+  const ps = perSecond(state);
+  const cp = clickPower(state);
 
   return (
     <section className="stats" aria-label="Статистика">

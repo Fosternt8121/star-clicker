@@ -18,6 +18,18 @@ export function prestigeGain(totalEarnedRun: number): number {
 /** Порог, после которого престиж минимум ×1 */
 export const PRESTIGE_THRESHOLD = 1_000_000;
 
+/** Вехи: каждые N зданий удваивают их выработку */
+export const MILESTONE_EVERY = 25;
+
+export function milestoneMult(count: number): number {
+  return Math.pow(2, Math.floor(count / MILESTONE_EVERY));
+}
+
+/** Сколько зданий до следующей вехи */
+export function nextMilestoneIn(count: number): number {
+  return MILESTONE_EVERY - (count % MILESTONE_EVERY);
+}
+
 export const BUILDINGS: UpgradeDef[] = [
   {
     id: 'drone',
