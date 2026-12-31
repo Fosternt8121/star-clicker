@@ -33,6 +33,7 @@ export interface GameStats {
   bestPs: number;
   cometsCaught: number;
   crits: number;
+  maxCombo: number;
 }
 
 export interface CometToast {
@@ -84,7 +85,7 @@ function defaultSave(): SaveData {
     skin: 'gold',
     frenzyUntil: 0,
     overdriveUntil: 0,
-    stats: { playtimeMs: 0, bestPs: 0, cometsCaught: 0, crits: 0 },
+    stats: { playtimeMs: 0, bestPs: 0, cometsCaught: 0, crits: 0, maxCombo: 0 },
     dailyStreak: 0,
     lastDailyClaim: '',
     lastSeen: Date.now(),
@@ -224,6 +225,19 @@ export function critMult(s: CalcState): number {
   return 10 + 5 * (s.lab['critPower'] ?? 0);
 }
 
+/* ---------- комбо за быстрые клики ---------- */
+
+/** Пауза между кликами, после которой комбо сгорает */
+export const COMBO_WINDOW_MS = 900;
+/** Максимальное комбо */
+export const COMBO_MAX = 50;
+/** Каждое очко комбо даёт +2% к клику (макс +98% на 50) */
+export const COMBO_BONUS = 0.02;
+
+export function comboMult(combo: number): number {
+  return 1 + Math.max(0, combo - 1) * COMBO_BONUS;
+}
+
 export function offlineCapMs(s: CalcState): number {
   return OFFLINE_BASE_CAP_MS + 2 * 60 * 60 * 1000 * (s.lab['offline'] ?? 0);
 }
@@ -270,6 +284,10 @@ export interface ClickResult {
 export interface GameState extends SaveData {
   /** только что открытое достижение — для тоста */
   newAchievement: string | null;
+  /** текущее комбо кликов (не сохраняется) */
+  combo: number;
+  /** время последнего клика для расчёта комбо */
+  lastClickAt: number;
   /** тост поймавшей кометы */
   cometToast: CometToast | null;
   /** счётчик запусков анимации сверхновой (не сохраняется) */
@@ -299,6 +317,8 @@ export interface GameState extends SaveData {
 export const useGameStore = create<GameState>()((set, get) => ({
   ...loadSave(),
   newAchievement: null,
+  combo: 0,
+  lastClickAt: 0,
   cometToast: null,
   novaTrigger: 0,
   novaGain: 0,
@@ -306,17 +326,22 @@ export const useGameStore = create<GameState>()((set, get) => ({
   click: () => {
     const s = get();
     const now = Date.now();
+    const combo = now - s.lastClickAt < COMBO_WINDOW_MS ? Math.min(s.combo + 1, COMBO_MAX) : 1;
     const isCrit = Math.random() < critChance(s);
-    let gain = clickPower(s, now);
+    let gain = clickPower(s, now) * comboMult(combo);
     if (isCrit) gain *= critMult(s);
     set((st) => ({
       dust: st.dust + gain,
       totalEarned: st.totalEarned + gain,
       totalEarnedRun: st.totalEarnedRun + gain,
       totalClicks: st.totalClicks + 1,
-      stats: isCrit
-        ? { ...st.stats, crits: st.stats.crits + 1 }
-        : st.stats,
+      combo,
+      lastClickAt: now,
+      stats: {
+        ...st.stats,
+        crits: isCrit ? st.stats.crits + 1 : st.stats.crits,
+        maxCombo: Math.max(st.stats.maxCombo, combo),
+      },
     }));
     get().checkAchievements();
     schedulePersist();
@@ -507,6 +532,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       bestPs: s.stats.bestPs,
       cometsCaught: s.stats.cometsCaught,
       crits: s.stats.crits,
+      maxCombo: s.stats.maxCombo,
       maxLabLevel: Math.max(0, ...LAB_UPGRADES.map((u) => s.lab[u.id] ?? 0)),
       skinsOwned: s.ownedSkins.length,
     };

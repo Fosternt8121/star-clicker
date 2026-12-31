@@ -18,6 +18,8 @@ import {
   clickPower,
   perSecond,
   achievementMult,
+  comboMult,
+  COMBO_MAX,
   useGameStore as store,
 } from '../src/store/useGameStore';
 import { bulkCost } from '../src/logic/upgrades';
@@ -149,3 +151,13 @@ check('import: успешно', okImport === true);
 check('import: пыль восстановлена', store.getState().dust === 12345);
 check('import: ядра восстановлены', store.getState().kernels === 3);
 check('import: мусор отклонён', store.getState().importSave('not json') === false);
+
+// --- комбо ---
+check('combo: 1 = ×1', comboMult(1) === 1);
+check('combo: 50 ≈ ×1.98', Math.abs(comboMult(COMBO_MAX) - 1.98) < 1e-9);
+store.getState().resetAll();
+store.getState().click();
+check('combo: после клика = 1', store.getState().combo === 1);
+store.getState().click();
+check('combo: второй быстрый клик = 2', store.getState().combo === 2);
+check('combo: maxCombo обновился', store.getState().stats.maxCombo === 2);

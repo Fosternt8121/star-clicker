@@ -149,6 +149,20 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => s.maxLabLevel >= 10,
   },
   {
+    id: 'combo-25',
+    name: 'В потоке',
+    desc: 'Набрать комбо 25 кликов подряд',
+    icon: '🔥',
+    check: (s) => s.maxCombo >= 25,
+  },
+  {
+    id: 'combo-50',
+    name: 'Сверхтемп',
+    desc: 'Набрать максимальное комбо 50',
+    icon: '⚡',
+    check: (s) => s.maxCombo >= 50,
+  },
+  {
     id: 'ps-1m',
     name: 'Миллион в секунду',
     desc: 'Разогнать ферму до 1 млн пыли/сек',

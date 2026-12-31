@@ -33,6 +33,7 @@ export function StatsPanel() {
         <Row label="Заработано пыли" value={formatNumber(s.totalEarned)} />
         <Row label="Кликов" value={formatNumber(s.totalClicks)} />
         <Row label="Критических кликов" value={formatNumber(s.stats.crits)} />
+        <Row label="Макс. комбо" value={formatNumber(s.stats.maxCombo)} />
         <Row label="Комет поймано" value={formatNumber(s.stats.cometsCaught)} />
         <Row label="Время в игре" value={formatDuration(s.stats.playtimeMs)} />
       </section>

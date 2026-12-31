@@ -1,4 +1,4 @@
-import { useGameStore, perSecond, clickPower, ACHIEVEMENT_BONUS } from '../store/useGameStore';
+import { useGameStore, perSecond, clickPower, comboMult, ACHIEVEMENT_BONUS } from '../store/useGameStore';
 import { formatNumber, formatRate } from '../logic/format';
 
 export function StatsHeader() {
@@ -6,6 +6,7 @@ export function StatsHeader() {
   const kernels = useGameStore((s) => s.kernels);
   const unlockedCount = useGameStore((s) => s.unlockedAchievements.length);
   const autoRate = useGameStore((s) => s.lab['autoclick'] ?? 0);
+  const combo = useGameStore((s) => s.combo);
   const state = useGameStore();
 
   const ps = perSecond(state);
@@ -20,6 +21,11 @@ export function StatsHeader() {
       <div className="stats-chips">
         <span className="chip">⚡ {formatRate(ps)}/сек</span>
         <span className="chip">👆 +{formatNumber(cp)}/клик</span>
+        {combo >= 3 && (
+          <span className="chip chip-combo">
+            🔥 ×{comboMult(combo).toFixed(2).replace('.', ',')} комбо ({combo})
+          </span>
+        )}
         {autoRate > 0 && (
           <span className="chip">🦾 {autoRate} авто/сек</span>
         )}
