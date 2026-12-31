@@ -96,6 +96,16 @@ export const LAB_UPGRADES: LabUpgradeDef[] = [
     maxLevel: 5,
     effect: (lvl) => `Кап ${8 + 2 * lvl} ч · ${50 + 8 * lvl}%`,
   },
+  {
+    id: 'autoclick',
+    name: 'Робо-палец',
+    desc: 'Автоматически кликает по звезде, пока ты занят.',
+    icon: '🦾',
+    baseCost: 4,
+    costGrowth: 3,
+    maxLevel: 10,
+    effect: (lvl) => (lvl === 0 ? '—' : `${lvl} авто-кликов/сек`),
+  },
 ];
 
 export function labCost(def: LabUpgradeDef, level: number): number {

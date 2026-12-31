@@ -160,25 +160,39 @@ export interface CalcState {
   lab: Record<string, number>;
   frenzyUntil: number;
   overdriveUntil: number;
+  unlockedAchievements: string[];
 }
 
-/** Сила клика: база + улучшения, × ядра, × лаборатория, × исступление */
+/** Каждое достижение даёт +2% к доходу (клик и ферма) */
+export const ACHIEVEMENT_BONUS = 0.02;
+
+export function achievementMult(s: Pick<CalcState, 'unlockedAchievements'>): number {
+  return 1 + ACHIEVEMENT_BONUS * (s.unlockedAchievements?.length ?? 0);
+}
+
+/** Сила клика: база + улучшения, × ядра, × лаборатория, × достижения, × исступление */
 export function clickPower(s: CalcState, now = Date.now()): number {
   let base = 1;
   for (const u of CLICK_UPGRADES) base += u.power * (s.clickUpgrades[u.id] ?? 0);
-  let mult = kernelMultiplier(s.kernels) * 2 ** (s.lab['finger'] ?? 0);
+  let mult =
+    kernelMultiplier(s.kernels) *
+    2 ** (s.lab['finger'] ?? 0) *
+    achievementMult(s);
   if (s.frenzyUntil > now) mult *= FRENZY_MULT;
   return base * mult;
 }
 
-/** Пыль в секунду: здания с вехами, × ядра, × лаборатория, × сверхразгон */
+/** Пыль в секунду: здания с вехами, × ядра, × лаборатория, × достижения, × сверхразгон */
 export function perSecond(s: CalcState, now = Date.now()): number {
   let sum = 0;
   for (const b of BUILDINGS) {
     const c = s.buildings[b.id] ?? 0;
     sum += b.power * c * milestoneMult(c);
   }
-  let mult = kernelMultiplier(s.kernels) * 2 ** (s.lab['factory'] ?? 0);
+  let mult =
+    kernelMultiplier(s.kernels) *
+    2 ** (s.lab['factory'] ?? 0) *
+    achievementMult(s);
   if (s.overdriveUntil > now) mult *= OVERDRIVE_MULT;
   return sum * mult;
 }
@@ -368,7 +382,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
   tick: (dtMs) => {
     const s = get();
     const ps = perSecond(s);
-    const gain = ps * (dtMs / 1000);
+    const autoRate = s.lab['autoclick'] ?? 0;
+    const autoGain = autoRate > 0 ? clickPower(s) * autoRate * (dtMs / 1000) : 0;
+    const gain = ps * (dtMs / 1000) + autoGain;
     set((st) => ({
       dust: st.dust + gain,
       totalEarned: st.totalEarned + gain,
@@ -376,7 +392,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       stats: {
         ...st.stats,
         playtimeMs: st.stats.playtimeMs + dtMs,
-        bestPs: Math.max(st.stats.bestPs, ps),
+        bestPs: Math.max(st.stats.bestPs, ps + (autoRate > 0 ? clickPower(s) * autoRate : 0)),
       },
     }));
     get().checkAchievements();

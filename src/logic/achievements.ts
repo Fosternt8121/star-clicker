@@ -127,4 +127,32 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     icon: '🎨',
     check: (s) => s.skinsOwned >= 3,
   },
+  {
+    id: 'quasar-1',
+    name: 'Сияние квазара',
+    desc: 'Построить квазар',
+    icon: '🌠',
+    check: (s) => (s.buildings['quasar'] ?? 0) >= 1,
+  },
+  {
+    id: 'universe-1',
+    name: 'Творец вселенных',
+    desc: 'Построить вселенную',
+    icon: '🌌',
+    check: (s) => (s.buildings['universe'] ?? 0) >= 1,
+  },
+  {
+    id: 'lab-10',
+    name: 'Профессор',
+    desc: 'Прокачать любую прокачку в лаборатории до 10 уровня',
+    icon: '🎓',
+    check: (s) => s.maxLabLevel >= 10,
+  },
+  {
+    id: 'ps-1m',
+    name: 'Миллион в секунду',
+    desc: 'Разогнать ферму до 1 млн пыли/сек',
+    icon: '🌪️',
+    check: (s) => s.bestPs >= 1_000_000,
+  },
 ];

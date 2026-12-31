@@ -1,9 +1,11 @@
-import { useGameStore, perSecond, clickPower } from '../store/useGameStore';
+import { useGameStore, perSecond, clickPower, ACHIEVEMENT_BONUS } from '../store/useGameStore';
 import { formatNumber, formatRate } from '../logic/format';
 
 export function StatsHeader() {
   const dust = useGameStore((s) => s.dust);
   const kernels = useGameStore((s) => s.kernels);
+  const unlockedCount = useGameStore((s) => s.unlockedAchievements.length);
+  const autoRate = useGameStore((s) => s.lab['autoclick'] ?? 0);
   const state = useGameStore();
 
   const ps = perSecond(state);
@@ -18,9 +20,17 @@ export function StatsHeader() {
       <div className="stats-chips">
         <span className="chip">⚡ {formatRate(ps)}/сек</span>
         <span className="chip">👆 +{formatNumber(cp)}/клик</span>
+        {autoRate > 0 && (
+          <span className="chip">🦾 {autoRate} авто/сек</span>
+        )}
         {kernels > 0 && (
           <span className="chip chip-gold">
             💥 {kernels} ядер · +{kernels * 10}%
+          </span>
+        )}
+        {unlockedCount > 0 && (
+          <span className="chip chip-mint">
+            🏆 +{Math.round(unlockedCount * ACHIEVEMENT_BONUS * 100)}%
           </span>
         )}
       </div>

@@ -121,9 +121,50 @@ button:disabled {
   opacity: 0.5;
 }
 
+/* плавающие туманности на фоне */
+.starfield::before,
+.starfield::after {
+  content: '';
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.32;
+  animation: nebula-drift 26s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.starfield::before {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.55), transparent 65%);
+  top: -22vmax;
+  left: -16vmax;
+}
+
+.starfield::after {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.45), transparent 65%);
+  bottom: -26vmax;
+  right: -20vmax;
+  animation-delay: -13s;
+}
+
+@keyframes nebula-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .star-dot {
     animation: none;
     opacity: 0.5;
+  }
+
+  .starfield::before,
+  .starfield::after {
+    animation: none;
   }
 }

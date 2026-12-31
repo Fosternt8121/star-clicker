@@ -1,4 +1,4 @@
-import { useGameStore, perSecond } from '../store/useGameStore';
+import { useGameStore, perSecond, ACHIEVEMENT_BONUS } from '../store/useGameStore';
 import { formatNumber, formatRate, formatDuration } from '../logic/format';
 import { ACHIEVEMENTS } from '../logic/achievements';
 import { SKINS } from '../logic/skins';
@@ -45,6 +45,10 @@ export function StatsPanel() {
         <Row
           label="Достижения"
           value={`${s.unlockedAchievements.length}/${ACHIEVEMENTS.length}`}
+        />
+        <Row
+          label="Бонус от достижений"
+          value={`+${Math.round(s.unlockedAchievements.length * ACHIEVEMENT_BONUS * 100)}% к доходу`}
         />
         <Row label="Скины" value={`${s.ownedSkins.length}/${SKINS.length}`} />
       </section>

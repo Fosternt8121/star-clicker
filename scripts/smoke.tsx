@@ -14,6 +14,7 @@ import {
 } from '../src/logic/upgrades';
 import { labCost, LAB_UPGRADES } from '../src/logic/lab';
 import { SKINS } from '../src/logic/skins';
+import { clickPower, perSecond, achievementMult } from '../src/store/useGameStore';
 import { renderToString } from 'react-dom/server';
 import { createElement } from 'react';
 import App from '../src/App';
@@ -48,6 +49,41 @@ check('lab: базовая цена = base', labCost(LAB_UPGRADES[0], 0) === 1);
 check('lab: рост ×4', labCost(LAB_UPGRADES[0], 1) === 4);
 check('skins: 6 штук', SKINS.length === 6);
 check('skins: золотая бесплатная', SKINS[0].price.amount === 0);
+check('buildings: 12 штук', BUILDINGS.length === 12);
+check('buildings: цены растут', BUILDINGS.every((b, i) => i === 0 || b.baseCost > BUILDINGS[i - 1].baseCost));
+
+// --- бонус достижений и автокликер ---
+const baseCalc = {
+  clickUpgrades: {},
+  buildings: {},
+  kernels: 0,
+  lab: {},
+  frenzyUntil: 0,
+  overdriveUntil: 0,
+  unlockedAchievements: [],
+};
+check('achievementMult: 0 достижений → ×1', achievementMult(baseCalc) === 1);
+check(
+  'achievementMult: 10 достижений → ×1.2',
+  Math.abs(achievementMult({ ...baseCalc, unlockedAchievements: Array(10).fill('x') }) - 1.2) < 1e-9,
+);
+check('clickPower: база 1', clickPower(baseCalc) === 1);
+check(
+  'clickPower: 5 достижений → 1.1',
+  Math.abs(clickPower({ ...baseCalc, unlockedAchievements: Array(5).fill('x') }) - 1.1) < 1e-9,
+);
+check(
+  'clickPower: исступление ×7',
+  Math.abs(clickPower({ ...baseCalc, frenzyUntil: Date.now() + 5000 }) - 7) < 1e-9,
+);
+check(
+  'perSecond: 1 дрон + достижения',
+  Math.abs(
+    perSecond({ ...baseCalc, buildings: { drone: 1 }, unlockedAchievements: Array(5).fill('x') }) -
+      0.1 * 1.1,
+  ) < 1e-9,
+);
+check('perSecond: 0 зданий → 0', perSecond(baseCalc) === 0);
 
 // --- форматирование ---
 check('format: 1234 → с разделением', formatNumber(1234).length === 5);
