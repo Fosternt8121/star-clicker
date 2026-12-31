@@ -56,7 +56,7 @@ export function UpgradeCard({
       >
         <span className="btn-buy-cost">{formatNumber(cost)}</span>
         <span className="btn-buy-unit">
-          {amount > 1 ? `×${amount} пыли` : 'пыли'}
+          {amount > 1 ? `×${amount} пыли` : amount === 0 ? 'не хватает' : 'пыли'}
         </span>
       </button>
     </article>

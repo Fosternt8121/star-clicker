@@ -1,12 +1,37 @@
 import { useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { BUILDINGS, CLICK_UPGRADES, bulkCost } from '../logic/upgrades';
+import { BUILDINGS, CLICK_UPGRADES, bulkCost, upgradeCost } from '../logic/upgrades';
+import type { UpgradeDef } from '../types';
 import { UpgradeCard } from './UpgradeCard';
 
-const AMOUNTS = [1, 10, 25] as const;
+type BuyMode = number | 'max';
+const AMOUNTS: number[] = [1, 10, 25];
+/** Предохранитель, чтобы цикл «макс» не ушёл в бесконечность */
+const MAX_BULK = 1000;
+
+/** Сколько штук можно купить на dust и во сколько это встанет */
+function resolveBulk(
+  def: UpgradeDef,
+  count: number,
+  dust: number,
+  mode: BuyMode,
+): { amount: number; cost: number } {
+  if (mode !== 'max') {
+    return { amount: mode, cost: bulkCost(def, count, mode) };
+  }
+  let amount = 0;
+  let cost = 0;
+  while (amount < MAX_BULK) {
+    const next = upgradeCost(def, count + amount);
+    if (cost + next > dust) break;
+    cost += next;
+    amount += 1;
+  }
+  return { amount, cost };
+}
 
 export function Shop() {
-  const [amount, setAmount] = useState<number>(1);
+  const [mode, setMode] = useState<BuyMode>(1);
   const dust = useGameStore((s) => s.dust);
   const buildings = useGameStore((s) => s.buildings);
   const clickUpgrades = useGameStore((s) => s.clickUpgrades);
@@ -22,12 +47,19 @@ export function Shop() {
             <button
               key={a}
               type="button"
-              className={`amount-btn ${amount === a ? 'amount-btn-active' : ''}`}
-              onClick={() => setAmount(a)}
+              className={`amount-btn ${mode === a ? 'amount-btn-active' : ''}`}
+              onClick={() => setMode(a)}
             >
               ×{a}
             </button>
           ))}
+          <button
+            type="button"
+            className={`amount-btn ${mode === 'max' ? 'amount-btn-active' : ''}`}
+            onClick={() => setMode('max')}
+          >
+            Макс
+          </button>
         </div>
       </div>
 
@@ -35,7 +67,7 @@ export function Shop() {
       <div className="shop-list">
         {CLICK_UPGRADES.map((def) => {
           const count = clickUpgrades[def.id] ?? 0;
-          const cost = bulkCost(def, count, amount);
+          const { amount, cost } = resolveBulk(def, count, dust, mode);
           return (
             <UpgradeCard
               key={def.id}
@@ -43,7 +75,7 @@ export function Shop() {
               count={count}
               cost={cost}
               amount={amount}
-              affordable={dust >= cost}
+              affordable={amount > 0 && dust >= cost}
               onBuy={() => buyClickUpgrade(def.id, amount)}
             />
           );
@@ -54,7 +86,7 @@ export function Shop() {
       <div className="shop-list">
         {BUILDINGS.map((def) => {
           const count = buildings[def.id] ?? 0;
-          const cost = bulkCost(def, count, amount);
+          const { amount, cost } = resolveBulk(def, count, dust, mode);
           return (
             <UpgradeCard
               key={def.id}
@@ -62,7 +94,7 @@ export function Shop() {
               count={count}
               cost={cost}
               amount={amount}
-              affordable={dust >= cost}
+              affordable={amount > 0 && dust >= cost}
               onBuy={() => buyBuilding(def.id, amount)}
             />
           );

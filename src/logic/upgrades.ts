@@ -106,7 +106,7 @@ export const BUILDINGS: UpgradeDef[] = [
     icon: '🌌',
     baseCost: 20_000_000,
     costGrowth: 1.15,
-    power: 7_800,
+    power: 8_000,
   },
   {
     id: 'nebula',
@@ -114,9 +114,9 @@ export const BUILDINGS: UpgradeDef[] = [
     name: 'Туманность',
     desc: 'Область, где рождаются звёзды... и пыль.',
     icon: '✨',
-    baseCost: 330_000_000,
+    baseCost: 60_000_000,
     costGrowth: 1.15,
-    power: 44_000,
+    power: 24_000,
   },
   {
     id: 'quasar',
@@ -124,9 +124,9 @@ export const BUILDINGS: UpgradeDef[] = [
     name: 'Квазар',
     desc: 'Сверхмассивная чёрная дыра, ревущая на всю галактику.',
     icon: '🌠',
-    baseCost: 5_000_000_000,
+    baseCost: 250_000_000,
     costGrowth: 1.15,
-    power: 250_000,
+    power: 100_000,
   },
   {
     id: 'supercluster',
@@ -134,9 +134,9 @@ export const BUILDINGS: UpgradeDef[] = [
     name: 'Сверхскопление',
     desc: 'Тысячи галактик, связанных одной целью — пылью.',
     icon: '🌐',
-    baseCost: 80_000_000_000,
+    baseCost: 1_000_000_000,
     costGrowth: 1.15,
-    power: 1_400_000,
+    power: 400_000,
   },
   {
     id: 'universe',
@@ -144,9 +144,9 @@ export const BUILDINGS: UpgradeDef[] = [
     name: 'Вселенная',
     desc: 'Целая вселенная, переработанная в звёздную пыль.',
     icon: '🌌',
-    baseCost: 1_500_000_000_000,
+    baseCost: 4_000_000_000,
     costGrowth: 1.15,
-    power: 8_000_000,
+    power: 1_600_000,
   },
   {
     id: 'multiverse',
@@ -154,9 +154,9 @@ export const BUILDINGS: UpgradeDef[] = [
     name: 'Мультивселенная',
     desc: 'Пыль из бесконечного числа реальностей сразу.',
     icon: '♾️',
-    baseCost: 30_000_000_000_000,
+    baseCost: 15_000_000_000,
     costGrowth: 1.15,
-    power: 45_000_000,
+    power: 6_000_000,
   },
 ];
 

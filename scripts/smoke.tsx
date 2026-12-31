@@ -53,6 +53,14 @@ check('skins: 6 штук', SKINS.length === 6);
 check('skins: золотая бесплатная', SKINS[0].price.amount === 0);
 check('buildings: 12 штук', BUILDINGS.length === 12);
 check('buildings: цены растут', BUILDINGS.every((b, i) => i === 0 || b.baseCost > BUILDINGS[i - 1].baseCost));
+check(
+  'buildings: верхние тиры достижимы (цена не выше 100 млрд)',
+  BUILDINGS[BUILDINGS.length - 1].baseCost <= 100_000_000_000,
+);
+check(
+  'buildings: окупаемость верхних тиров в пределах ×5 от нижних',
+  BUILDINGS.slice(6).every((b) => b.baseCost / b.power <= 4000),
+);
 
 // --- бонус достижений и автокликер ---
 const baseCalc = {

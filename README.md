@@ -29,6 +29,8 @@ npm run dev
 npm run build   # tsc + vite build → dist/
 npm run preview # локальный просмотр сборки
 npm run icons   # перегенерировать PWA-иконки из SVG
+npm run smoke   # смоук-тест логики и SSR
+npm run sim     # симулятор экономики (время до каждого тира)
 ```
 
 ## Деплой на GitHub Pages

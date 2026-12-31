@@ -309,6 +309,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   buyBuilding: (id, amount = 1) => {
+    if (amount <= 0) return;
     const def = getUpgrade(id);
     if (!def || def.kind !== 'building') return;
     const s = get();
@@ -324,6 +325,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   buyClickUpgrade: (id, amount = 1) => {
+    if (amount <= 0) return;
     const def = getUpgrade(id);
     if (!def || def.kind !== 'click') return;
     const s = get();
