@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { COMET_BASE_INTERVAL_MS, COMET_LIFETIME_MS } from '../logic/comets';
 import { haptic } from '../hooks/useHaptic';
+import { playSound } from '../logic/sound';
 
 interface CometState {
   id: number;
@@ -52,6 +53,7 @@ export function CometLayer() {
       aria-label="Поймать комету!"
       onClick={() => {
         haptic([12, 20, 12]);
+        playSound('comet');
         setComet(null);
         useGameStore.getState().catchComet();
       }}

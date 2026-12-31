@@ -1,5 +1,6 @@
 import { useGameStore } from '../store/useGameStore';
 import { LAB_UPGRADES, labCost } from '../logic/lab';
+import { playSound } from '../logic/sound';
 
 export function Lab() {
   const kernels = useGameStore((s) => s.kernels);
@@ -38,7 +39,7 @@ export function Lab() {
                 type="button"
                 className="btn btn-buy btn-core"
                 disabled={!affordable}
-                onClick={() => buyLab(def.id)}
+                onClick={() => { playSound('buy'); buyLab(def.id); }}
               >
                 {maxed ? (
                   <span className="btn-buy-cost">Макс</span>

@@ -23,6 +23,8 @@ import { AchievementsPanel } from './components/AchievementsPanel';
 import { StatsPanel } from './components/StatsPanel';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DailyBonus } from './components/DailyBonus';
+import { SettingsModal } from './components/SettingsModal';
+import { playSound } from './logic/sound';
 
 type Tab = 'shop' | 'lab' | 'skins' | 'achievements' | 'stats';
 
@@ -36,6 +38,7 @@ export default function App() {
   const [offline, setOffline] = useState<OfflineInfo | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const newAchievement = useGameStore((s) => s.newAchievement);
   const cometToast = useGameStore((s) => s.cometToast);
@@ -44,8 +47,25 @@ export default function App() {
   const [nova, setNova] = useState<{ gain: number; key: number } | null>(null);
 
   useEffect(() => {
-    if (novaTrigger > 0) setNova({ gain: novaGain, key: novaTrigger });
+    if (novaTrigger > 0) {
+      setNova({ gain: novaGain, key: novaTrigger });
+      playSound('prestige');
+    }
   }, [novaTrigger, novaGain]);
+
+  // клик пробелом на десктопе
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      e.preventDefault();
+      useGameStore.getState().click();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // игровой тик: начисляем пыль от зданий
   useEffect(() => {
@@ -86,6 +106,7 @@ export default function App() {
   // тост достижения
   useEffect(() => {
     if (!newAchievement) return;
+    playSound('achievement');
     const t = setTimeout(() => useGameStore.getState().clearNewAchievement(), 3200);
     return () => clearTimeout(t);
   }, [newAchievement]);
@@ -114,7 +135,7 @@ export default function App() {
         <button
           type="button"
           className="icon-btn"
-          onClick={() => setConfirmReset(true)}
+          onClick={() => setSettingsOpen(true)}
           aria-label="Настройки"
         >
           <Settings size={20} />
@@ -237,6 +258,16 @@ export default function App() {
       )}
 
       {dailyOpen && <DailyBonus onClose={() => setDailyOpen(false)} />}
+
+      {settingsOpen && (
+        <SettingsModal
+          onClose={() => setSettingsOpen(false)}
+          onReset={() => {
+            setSettingsOpen(false);
+            setConfirmReset(true);
+          }}
+        />
+      )}
 
       {confirmReset && (
         <ConfirmModal

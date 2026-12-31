@@ -91,11 +91,10 @@ function defaultSave(): SaveData {
   };
 }
 
-function loadSave(): SaveData {
+function parseSave(raw: string): SaveData | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultSave();
     const parsed = JSON.parse(raw) as Partial<SaveData>;
+    if (!parsed || typeof parsed !== 'object') return null;
     const base = defaultSave();
     return {
       ...base,
@@ -112,13 +111,23 @@ function loadSave(): SaveData {
         : ['gold'],
     };
   } catch {
+    return null;
+  }
+}
+
+function loadSave(): SaveData {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultSave();
+    return parseSave(raw) ?? defaultSave();
+  } catch {
     return defaultSave();
   }
 }
 
-function persist(): void {
+function currentSaveData(): SaveData {
   const s = useGameStore.getState();
-  const data: SaveData = {
+  return {
     dust: s.dust,
     totalEarned: s.totalEarned,
     totalEarnedRun: s.totalEarnedRun,
@@ -138,6 +147,10 @@ function persist(): void {
     lastDailyClaim: s.lastDailyClaim,
     lastSeen: Date.now(),
   };
+}
+
+function persist(): void {
+  const data = currentSaveData();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch {
@@ -278,6 +291,8 @@ export interface GameState extends SaveData {
   clearNewAchievement: () => void;
   clearCometToast: () => void;
   claimDaily: () => DailyReward | null;
+  exportSave: () => string;
+  importSave: (raw: string) => boolean;
   resetAll: () => void;
 }
 
@@ -525,6 +540,17 @@ export const useGameStore = create<GameState>()((set, get) => ({
     get().checkAchievements();
     persist();
     return reward;
+  },
+
+  exportSave: () => JSON.stringify(currentSaveData()),
+
+  importSave: (raw) => {
+    const parsed = parseSave(raw.trim());
+    if (!parsed) return false;
+    set({ ...parsed, newAchievement: null, cometToast: null });
+    get().checkAchievements();
+    persist();
+    return true;
   },
 
   resetAll: () => {

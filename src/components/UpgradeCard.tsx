@@ -2,6 +2,7 @@ import type { UpgradeDef } from '../types';
 import { formatNumber, formatRate } from '../logic/format';
 import { MILESTONE_EVERY, nextMilestoneIn } from '../logic/upgrades';
 import { haptic } from '../hooks/useHaptic';
+import { playSound } from '../logic/sound';
 
 interface UpgradeCardProps {
   def: UpgradeDef;
@@ -51,6 +52,7 @@ export function UpgradeCard({
         disabled={!affordable}
         onClick={() => {
           haptic(12);
+          playSound('buy');
           onBuy();
         }}
       >

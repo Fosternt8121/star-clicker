@@ -2,6 +2,7 @@ import { useGameStore } from '../store/useGameStore';
 import { SKINS } from '../logic/skins';
 import { formatNumber } from '../logic/format';
 import { haptic } from '../hooks/useHaptic';
+import { playSound } from '../logic/sound';
 
 const STAR_PATH =
   'M160 18 L199 128 L316 129 L222 199 L257 311 L160 243 L63 311 L98 199 L4 129 L121 128 Z';
@@ -57,6 +58,7 @@ export function Skins() {
                   className="btn btn-buy"
                   onClick={() => {
                     haptic(10);
+                    playSound('buy');
                     equipSkin(skin.id);
                   }}
                 >
@@ -69,6 +71,7 @@ export function Skins() {
                   disabled={!affordable}
                   onClick={() => {
                     haptic(10);
+                    playSound('buy');
                     buySkin(skin.id);
                   }}
                 >

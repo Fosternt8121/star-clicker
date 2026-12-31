@@ -14,7 +14,12 @@ import {
 } from '../src/logic/upgrades';
 import { labCost, LAB_UPGRADES } from '../src/logic/lab';
 import { SKINS } from '../src/logic/skins';
-import { clickPower, perSecond, achievementMult } from '../src/store/useGameStore';
+import {
+  clickPower,
+  perSecond,
+  achievementMult,
+  useGameStore as store,
+} from '../src/store/useGameStore';
 import { bulkCost } from '../src/logic/upgrades';
 import { canClaimDaily, nextDailyStreak, dailyRewardPreview } from '../src/store/useGameStore';
 import { renderToString } from 'react-dom/server';
@@ -131,3 +136,16 @@ check('SSR: есть статистика', html.includes('звёздной пы
 check('SSR: есть магазин', html.includes('Магазин'));
 check('SSR: есть здания', html.includes('Дрон-сборщик'));
 console.log(`ok: SSR html length = ${html.length}`);
+
+// --- сохранение: экспорт/импорт ---
+store.getState().resetAll();
+store.setState({ dust: 12345, kernels: 3 });
+const exported = store.getState().exportSave();
+check('export: непустая строка', exported.length > 20);
+store.getState().resetAll();
+check('reset: пыль 0', store.getState().dust === 0);
+const okImport = store.getState().importSave(exported);
+check('import: успешно', okImport === true);
+check('import: пыль восстановлена', store.getState().dust === 12345);
+check('import: ядра восстановлены', store.getState().kernels === 3);
+check('import: мусор отклонён', store.getState().importSave('not json') === false);

@@ -1,6 +1,7 @@
 import { useGameStore, dailyRewardPreview } from '../store/useGameStore';
 import { formatNumber } from '../logic/format';
 import { haptic } from '../hooks/useHaptic';
+import { playSound } from '../logic/sound';
 
 export function DailyBonus({ onClose }: { onClose: () => void }) {
   const state = useGameStore();
@@ -8,7 +9,10 @@ export function DailyBonus({ onClose }: { onClose: () => void }) {
 
   const claim = () => {
     const got = useGameStore.getState().claimDaily();
-    if (got) haptic([12, 20, 12]);
+    if (got) {
+      haptic([12, 20, 12]);
+      playSound('achievement');
+    }
     onClose();
   };
 

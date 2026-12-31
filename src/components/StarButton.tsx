@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { getSkin } from '../logic/skins';
 import { formatNumber } from '../logic/format';
 import { haptic } from '../hooks/useHaptic';
+import { playSound } from '../logic/sound';
 import type { FloatingNumber, Particle } from '../types';
 
 const STAR_PATH =
@@ -25,11 +26,26 @@ export function StarButton() {
   const areaRef = useRef<HTMLDivElement>(null);
 
   const skinId = useGameStore((s) => s.skin);
+  const frenzyUntil = useGameStore((s) => s.frenzyUntil);
+  const overdriveUntil = useGameStore((s) => s.overdriveUntil);
   const skin = getSkin(skinId);
+  const [, force] = useState(0);
+
+  // перерисовка, пока активен бафф — чтобы аура вовремя исчезла
+  useEffect(() => {
+    if (frenzyUntil <= Date.now() && overdriveUntil <= Date.now()) return;
+    const id = setInterval(() => force((x) => x + 1), 500);
+    return () => clearInterval(id);
+  }, [frenzyUntil, overdriveUntil]);
+
+  const now = Date.now();
+  const auraClass =
+    frenzyUntil > now ? 'aura-frenzy' : overdriveUntil > now ? 'aura-overdrive' : '';
 
   const onPointerDown = (e: React.PointerEvent) => {
     const res = useGameStore.getState().click();
     haptic(res.crit ? [14, 24, 14] : 10);
+    playSound(res.crit ? 'crit' : 'click');
 
     const rect = areaRef.current?.getBoundingClientRect();
     const fallbackX = (rect?.width ?? 0) / 2;
@@ -70,7 +86,7 @@ export function StarButton() {
   };
 
   return (
-    <div className="clicker-area" ref={areaRef}>
+    <div className={`clicker-area ${auraClass}`} ref={areaRef}>
       <button
         type="button"
         className="star-btn"
