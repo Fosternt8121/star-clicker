@@ -4,6 +4,7 @@ import {
   useGameStore,
   perSecond,
   MIN_OFFLINE_MS,
+  canClaimDaily,
 } from './store/useGameStore';
 import { offlineCapMs } from './store/useGameStore';
 import { formatDuration, formatNumber } from './logic/format';
@@ -21,6 +22,7 @@ import { Skins } from './components/Skins';
 import { AchievementsPanel } from './components/AchievementsPanel';
 import { StatsPanel } from './components/StatsPanel';
 import { ConfirmModal } from './components/ConfirmModal';
+import { DailyBonus } from './components/DailyBonus';
 
 type Tab = 'shop' | 'lab' | 'skins' | 'achievements' | 'stats';
 
@@ -33,6 +35,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('shop');
   const [offline, setOffline] = useState<OfflineInfo | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
 
   const newAchievement = useGameStore((s) => s.newAchievement);
   const cometToast = useGameStore((s) => s.cometToast);
@@ -63,14 +66,22 @@ export default function App() {
     offlineHandled.current = true;
     const s = useGameStore.getState();
     const away = Date.now() - s.lastSeen;
+    let showedOffline = false;
     if (away > MIN_OFFLINE_MS && perSecond(s) > 0) {
       const cap = offlineCapMs(s);
       const gain = s.applyOffline(away);
       if (gain >= 1) {
         setOffline({ gain, awayMs: Math.min(away, cap) });
+        showedOffline = true;
       }
     }
+    if (!showedOffline && canClaimDaily(s)) setDailyOpen(true);
   }, []);
+
+  const closeOffline = () => {
+    setOffline(null);
+    if (canClaimDaily(useGameStore.getState())) setDailyOpen(true);
+  };
 
   // тост достижения
   useEffect(() => {
@@ -205,7 +216,7 @@ export default function App() {
       )}
 
       {offline && (
-        <div className="modal-scrim" onClick={() => setOffline(null)}>
+        <div className="modal-scrim" onClick={closeOffline}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-icon">🌙✨</div>
             <h2>С возвращением!</h2>
@@ -217,13 +228,15 @@ export default function App() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setOffline(null)}
+              onClick={closeOffline}
             >
               Забрать
             </button>
           </div>
         </div>
       )}
+
+      {dailyOpen && <DailyBonus onClose={() => setDailyOpen(false)} />}
 
       {confirmReset && (
         <ConfirmModal

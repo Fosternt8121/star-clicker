@@ -5,6 +5,13 @@ export function upgradeCost(def: UpgradeDef, count: number): number {
   return Math.ceil(def.baseCost * Math.pow(def.costGrowth, count));
 }
 
+/** Суммарная цена покупки amount единиц подряд */
+export function bulkCost(def: UpgradeDef, count: number, amount: number): number {
+  let sum = 0;
+  for (let i = 0; i < amount; i += 1) sum += upgradeCost(def, count + i);
+  return sum;
+}
+
 /** Множитель престижа: каждое ядро сверхновой даёт +10% ко всему */
 export function kernelMultiplier(kernels: number): number {
   return 1 + kernels * 0.1;

@@ -15,6 +15,8 @@ import {
 import { labCost, LAB_UPGRADES } from '../src/logic/lab';
 import { SKINS } from '../src/logic/skins';
 import { clickPower, perSecond, achievementMult } from '../src/store/useGameStore';
+import { bulkCost } from '../src/logic/upgrades';
+import { canClaimDaily, nextDailyStreak, dailyRewardPreview } from '../src/store/useGameStore';
 import { renderToString } from 'react-dom/server';
 import { createElement } from 'react';
 import App from '../src/App';
@@ -84,6 +86,23 @@ check(
   ) < 1e-9,
 );
 check('perSecond: 0 зданий → 0', perSecond(baseCalc) === 0);
+
+// --- мультипокупка и ежедневный бонус ---
+check('bulkCost: 2 дрона = 15 + 18', bulkCost(BUILDINGS[0], 0, 2) === 15 + 18);
+check('bulkCost: ×1 = обычная цена', bulkCost(BUILDINGS[0], 3, 1) === upgradeCost(BUILDINGS[0], 3));
+check('daily: по умолчанию можно забрать', canClaimDaily({ lastDailyClaim: '' }) === true);
+const today = new Date();
+const y = new Date();
+y.setDate(y.getDate() - 1);
+const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+const tKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+check('daily: сегодня уже забирал → нельзя', canClaimDaily({ lastDailyClaim: tKey }) === false);
+check('daily: вчера → стрик продолжается', nextDailyStreak({ lastDailyClaim: yKey, dailyStreak: 3 }) === 4);
+check('daily: давно → стрик сбрасывается', nextDailyStreak({ lastDailyClaim: '2020-01-01', dailyStreak: 9 }) === 1);
+const dailyCalc = { ...baseCalc, lastDailyClaim: '', dailyStreak: 0 };
+const dr = dailyRewardPreview(dailyCalc);
+check('daily: награда ≥ 100 пыли', dr.dust >= 100);
+check('daily: 7-й день даёт ядро', dailyRewardPreview({ ...dailyCalc, lastDailyClaim: yKey, dailyStreak: 6 }).kernels === 1);
 
 // --- форматирование ---
 check('format: 1234 → с разделением', formatNumber(1234).length === 5);

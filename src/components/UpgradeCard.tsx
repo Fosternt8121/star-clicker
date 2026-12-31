@@ -7,11 +7,19 @@ interface UpgradeCardProps {
   def: UpgradeDef;
   count: number;
   cost: number;
+  amount?: number;
   affordable: boolean;
   onBuy: () => void;
 }
 
-export function UpgradeCard({ def, count, cost, affordable, onBuy }: UpgradeCardProps) {
+export function UpgradeCard({
+  def,
+  count,
+  cost,
+  amount = 1,
+  affordable,
+  onBuy,
+}: UpgradeCardProps) {
   const effect =
     def.kind === 'building'
       ? `+${formatRate(def.power)}/сек${count > 0 ? ` · всего ${formatRate(def.power * count * 2 ** Math.floor(count / MILESTONE_EVERY))}/сек` : ''}`
@@ -47,7 +55,9 @@ export function UpgradeCard({ def, count, cost, affordable, onBuy }: UpgradeCard
         }}
       >
         <span className="btn-buy-cost">{formatNumber(cost)}</span>
-        <span className="btn-buy-unit">пыли</span>
+        <span className="btn-buy-unit">
+          {amount > 1 ? `×${amount} пыли` : 'пыли'}
+        </span>
       </button>
     </article>
   );

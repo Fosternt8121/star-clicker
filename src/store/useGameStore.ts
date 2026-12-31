@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import {
   BUILDINGS,
   CLICK_UPGRADES,
-  upgradeCost,
+  bulkCost,
   kernelMultiplier,
   prestigeGain,
   getUpgrade,
@@ -57,6 +57,8 @@ interface SaveData {
   frenzyUntil: number;
   overdriveUntil: number;
   stats: GameStats;
+  dailyStreak: number;
+  lastDailyClaim: string;
   lastSeen: number;
 }
 
@@ -83,6 +85,8 @@ function defaultSave(): SaveData {
     frenzyUntil: 0,
     overdriveUntil: 0,
     stats: { playtimeMs: 0, bestPs: 0, cometsCaught: 0, crits: 0 },
+    dailyStreak: 0,
+    lastDailyClaim: '',
     lastSeen: Date.now(),
   };
 }
@@ -130,6 +134,8 @@ function persist(): void {
     frenzyUntil: s.frenzyUntil,
     overdriveUntil: s.overdriveUntil,
     stats: s.stats,
+    dailyStreak: s.dailyStreak,
+    lastDailyClaim: s.lastDailyClaim,
     lastSeen: Date.now(),
   };
   try {
@@ -213,6 +219,36 @@ export function offlineRate(s: CalcState): number {
   return OFFLINE_BASE_RATE + 0.08 * (s.lab['offline'] ?? 0);
 }
 
+/* ---------- ежедневный бонус ---------- */
+
+export interface DailyReward {
+  dust: number;
+  kernels: number;
+  streak: number;
+}
+
+function dayKey(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function canClaimDaily(s: Pick<SaveData, 'lastDailyClaim'>): boolean {
+  return s.lastDailyClaim !== dayKey(0);
+}
+
+/** Стрик после сегодняшнего получения: продолжается, если заходил вчера */
+export function nextDailyStreak(s: Pick<SaveData, 'lastDailyClaim' | 'dailyStreak'>): number {
+  return s.lastDailyClaim === dayKey(-1) ? s.dailyStreak + 1 : 1;
+}
+
+export function dailyRewardPreview(s: CalcState & Pick<SaveData, 'lastDailyClaim' | 'dailyStreak'>): DailyReward {
+  const streak = nextDailyStreak(s);
+  const base = Math.max(perSecond(s) * 300, 100);
+  const dust = base * (1 + 0.25 * (streak - 1));
+  return { dust, kernels: streak % 7 === 0 ? 1 : 0, streak };
+}
+
 export interface ClickResult {
   gain: number;
   crit: boolean;
@@ -229,8 +265,8 @@ export interface GameState extends SaveData {
   novaGain: number;
 
   click: () => ClickResult;
-  buyBuilding: (id: string) => void;
-  buyClickUpgrade: (id: string) => void;
+  buyBuilding: (id: string, amount?: number) => void;
+  buyClickUpgrade: (id: string, amount?: number) => void;
   buyLab: (id: string) => void;
   buySkin: (id: string) => boolean;
   equipSkin: (id: string) => void;
@@ -241,6 +277,7 @@ export interface GameState extends SaveData {
   checkAchievements: () => void;
   clearNewAchievement: () => void;
   clearCometToast: () => void;
+  claimDaily: () => DailyReward | null;
   resetAll: () => void;
 }
 
@@ -271,31 +308,31 @@ export const useGameStore = create<GameState>()((set, get) => ({
     return { gain, crit: isCrit };
   },
 
-  buyBuilding: (id) => {
+  buyBuilding: (id, amount = 1) => {
     const def = getUpgrade(id);
     if (!def || def.kind !== 'building') return;
     const s = get();
     const count = s.buildings[id] ?? 0;
-    const cost = upgradeCost(def, count);
+    const cost = bulkCost(def, count, amount);
     if (s.dust < cost) return;
     set((st) => ({
       dust: st.dust - cost,
-      buildings: { ...st.buildings, [id]: count + 1 },
+      buildings: { ...st.buildings, [id]: count + amount },
     }));
     get().checkAchievements();
     schedulePersist();
   },
 
-  buyClickUpgrade: (id) => {
+  buyClickUpgrade: (id, amount = 1) => {
     const def = getUpgrade(id);
     if (!def || def.kind !== 'click') return;
     const s = get();
     const count = s.clickUpgrades[id] ?? 0;
-    const cost = upgradeCost(def, count);
+    const cost = bulkCost(def, count, amount);
     if (s.dust < cost) return;
     set((st) => ({
       dust: st.dust - cost,
-      clickUpgrades: { ...st.clickUpgrades, [id]: count + 1 },
+      clickUpgrades: { ...st.clickUpgrades, [id]: count + amount },
     }));
     schedulePersist();
   },
@@ -470,6 +507,23 @@ export const useGameStore = create<GameState>()((set, get) => ({
   clearNewAchievement: () => set({ newAchievement: null }),
 
   clearCometToast: () => set({ cometToast: null }),
+
+  claimDaily: () => {
+    const s = get();
+    if (!canClaimDaily(s)) return null;
+    const reward = dailyRewardPreview(s);
+    set((st) => ({
+      dust: st.dust + reward.dust,
+      totalEarned: st.totalEarned + reward.dust,
+      totalEarnedRun: st.totalEarnedRun + reward.dust,
+      kernels: st.kernels + reward.kernels,
+      dailyStreak: reward.streak,
+      lastDailyClaim: dayKey(0),
+    }));
+    get().checkAchievements();
+    persist();
+    return reward;
+  },
 
   resetAll: () => {
     set({ ...defaultSave(), newAchievement: null, cometToast: null });
