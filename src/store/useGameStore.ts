@@ -223,6 +223,10 @@ export interface GameState extends SaveData {
   newAchievement: string | null;
   /** тост поймавшей кометы */
   cometToast: CometToast | null;
+  /** счётчик запусков анимации сверхновой (не сохраняется) */
+  novaTrigger: number;
+  /** сколько ядер дал последний престиж — для оверлея */
+  novaGain: number;
 
   click: () => ClickResult;
   buyBuilding: (id: string) => void;
@@ -244,6 +248,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   ...loadSave(),
   newAchievement: null,
   cometToast: null,
+  novaTrigger: 0,
+  novaGain: 0,
 
   click: () => {
     const s = get();
@@ -413,6 +419,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
       prestigeCount: s.prestigeCount + 1,
       frenzyUntil: 0,
       overdriveUntil: 0,
+      novaTrigger: s.novaTrigger + 1,
+      novaGain: gain,
     });
     get().checkAchievements();
     persist();

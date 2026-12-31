@@ -10,9 +10,17 @@ const STAR_PATH =
 
 const PARTICLE_COLORS = ['#fde68a', '#fbbf24', '#fff7ed', '#f59e0b'];
 
+interface Ripple {
+  id: number;
+  x: number;
+  y: number;
+  crit: boolean;
+}
+
 export function StarButton() {
   const [floats, setFloats] = useState<FloatingNumber[]>([]);
   const [particles, setParticles] = useState<Particle[]>([]);
+  const [ripples, setRipples] = useState<Ripple[]>([]);
   const idRef = useRef(0);
   const areaRef = useRef<HTMLDivElement>(null);
 
@@ -30,31 +38,35 @@ export function StarButton() {
     const y = rect ? e.clientY - rect.top : fallbackY;
 
     const id = ++idRef.current;
+
+    // плавающее число
     setFloats((f) => [
       ...f.slice(-24),
       { id, x, y, value: `+${formatNumber(res.gain)}`, crit: res.crit },
     ]);
     setTimeout(() => setFloats((f) => f.filter((n) => n.id !== id)), 900);
 
-    if (res.crit) {
-      const burst: Particle[] = Array.from({ length: 10 }, (_, i) => {
-        const angle = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
-        const dist = 50 + Math.random() * 60;
-        return {
-          id: 1000 + id * 100 + i,
-          x,
-          y,
-          dx: Math.cos(angle) * dist,
-          dy: Math.sin(angle) * dist,
-          color: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
-        };
-      });
-      setParticles((p) => [...p.slice(-40), ...burst]);
-      setTimeout(
-        () => setParticles((p) => p.filter((n) => n.id < 1000 + id * 100 || n.id >= 1000 + (id + 1) * 100)),
-        700,
-      );
-    }
+    // кольцо-ripple от точки клика
+    setRipples((r) => [...r.slice(-12), { id, x, y, crit: res.crit }]);
+    setTimeout(() => setRipples((r) => r.filter((n) => n.id !== id)), 600);
+
+    // искры: при крите больше и дальше
+    const count = res.crit ? 10 : 4;
+    const burst: Particle[] = Array.from({ length: count }, (_, i) => {
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = res.crit ? 50 + Math.random() * 60 : 20 + Math.random() * 26;
+      return {
+        id: id * 100 + i,
+        group: id,
+        x,
+        y,
+        dx: Math.cos(angle) * dist,
+        dy: Math.sin(angle) * dist,
+        color: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
+      };
+    });
+    setParticles((p) => [...p.slice(-60), ...burst]);
+    setTimeout(() => setParticles((p) => p.filter((n) => n.group !== id)), 700);
   };
 
   return (
@@ -88,6 +100,15 @@ export function StarButton() {
           />
         </svg>
       </button>
+
+      {ripples.map((r) => (
+        <span
+          key={r.id}
+          className={`star-ripple ${r.crit ? 'star-ripple-crit' : ''}`}
+          style={{ left: r.x, top: r.y }}
+          aria-hidden="true"
+        />
+      ))}
 
       {floats.map((f) => (
         <span

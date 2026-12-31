@@ -14,6 +14,7 @@ import { BuffBar } from './components/BuffBar';
 import { StarButton } from './components/StarButton';
 import { CometLayer } from './components/CometLayer';
 import { PrestigeBar } from './components/PrestigeBar';
+import { SupernovaOverlay } from './components/SupernovaOverlay';
 import { Shop } from './components/Shop';
 import { Lab } from './components/Lab';
 import { Skins } from './components/Skins';
@@ -35,6 +36,13 @@ export default function App() {
 
   const newAchievement = useGameStore((s) => s.newAchievement);
   const cometToast = useGameStore((s) => s.cometToast);
+  const novaTrigger = useGameStore((s) => s.novaTrigger);
+  const novaGain = useGameStore((s) => s.novaGain);
+  const [nova, setNova] = useState<{ gain: number; key: number } | null>(null);
+
+  useEffect(() => {
+    if (novaTrigger > 0) setNova({ gain: novaGain, key: novaTrigger });
+  }, [novaTrigger, novaGain]);
 
   // игровой тик: начисляем пыль от зданий
   useEffect(() => {
@@ -83,7 +91,7 @@ export default function App() {
     : undefined;
 
   return (
-    <div className="app">
+    <div className={`app ${nova ? 'app-shake' : ''}`}>
       <StarField />
       <CometLayer />
 
@@ -176,6 +184,14 @@ export default function App() {
             <div className="toast-text">{achievementDef.name}</div>
           </div>
         </div>
+      )}
+
+      {nova && (
+        <SupernovaOverlay
+          key={nova.key}
+          gain={nova.gain}
+          onDone={() => setNova(null)}
+        />
       )}
 
       {cometToast && (

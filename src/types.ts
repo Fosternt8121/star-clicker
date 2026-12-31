@@ -44,6 +44,7 @@ export interface FloatingNumber {
 
 export interface Particle {
   id: number;
+  group: number;
   x: number;
   y: number;
   dx: number;
