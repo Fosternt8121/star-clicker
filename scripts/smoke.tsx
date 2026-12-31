@@ -30,6 +30,7 @@ import { canClaimDaily, nextDailyStreak, dailyRewardPreview } from '../src/store
 import { renderToString } from 'react-dom/server';
 import { createElement } from 'react';
 import App from '../src/App';
+import { Artifacts } from '../src/components/Artifacts';
 
 function check(name: string, cond: boolean): void {
   if (!cond) {
@@ -141,6 +142,11 @@ check('SSR: есть кнопка-звезда', html.includes('star-btn'));
 check('SSR: есть статистика', html.includes('звёздной пыли'));
 check('SSR: есть магазин', html.includes('Магазин'));
 check('SSR: есть здания', html.includes('Дрон-сборщик'));
+
+// --- вкладка артефактов ---
+const artifactsHtml = renderToString(createElement(Artifacts));
+check('SSR: вкладка артефактов рендерится', artifactsHtml.includes('artifacts-count') && artifactsHtml.includes('Найдено'));
+check('SSR: карточки артефактов', artifactsHtml.includes('Космическая корона') && artifactsHtml.includes('Сингулярность'));
 console.log(`ok: SSR html length = ${html.length}`);
 
 // --- сохранение: экспорт/импорт ---
