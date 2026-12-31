@@ -1,0 +1,88 @@
+import type { AchievementDef } from '../types';
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  {
+    id: 'first-click',
+    name: 'Первая искра',
+    desc: 'Совершить первый клик',
+    icon: '👆',
+    check: (s) => s.totalClicks >= 1,
+  },
+  {
+    id: 'clicks-100',
+    name: 'Разогрев',
+    desc: 'Совершить 100 кликов',
+    icon: '🖐️',
+    check: (s) => s.totalClicks >= 100,
+  },
+  {
+    id: 'clicks-1000',
+    name: 'Железный палец',
+    desc: 'Совершить 1 000 кликов',
+    icon: '💪',
+    check: (s) => s.totalClicks >= 1_000,
+  },
+  {
+    id: 'earned-1k',
+    name: 'Первая пыль',
+    desc: 'Заработать 1 000 пыли за всё время',
+    icon: '✨',
+    check: (s) => s.totalEarned >= 1_000,
+  },
+  {
+    id: 'earned-100k',
+    name: 'Пыльная буря',
+    desc: 'Заработать 100 тыс. пыли за всё время',
+    icon: '🌪️',
+    check: (s) => s.totalEarned >= 100_000,
+  },
+  {
+    id: 'earned-10m',
+    name: 'Космо-магнат',
+    desc: 'Заработать 10 млн пыли за всё время',
+    icon: '💰',
+    check: (s) => s.totalEarned >= 10_000_000,
+  },
+  {
+    id: 'drones-10',
+    name: 'Автоматизация',
+    desc: 'Иметь 10 дронов-сборщиков',
+    icon: '🤖',
+    check: (s) => (s.buildings['drone'] ?? 0) >= 10,
+  },
+  {
+    id: 'rockets-10',
+    name: 'Флотилия',
+    desc: 'Иметь 10 ракет',
+    icon: '🚀',
+    check: (s) => (s.buildings['rocket'] ?? 0) >= 10,
+  },
+  {
+    id: 'satellites-10',
+    name: 'Орбитальная сеть',
+    desc: 'Иметь 10 спутников',
+    icon: '🛰️',
+    check: (s) => (s.buildings['satellite'] ?? 0) >= 10,
+  },
+  {
+    id: 'moon-5',
+    name: 'Лунный мэр',
+    desc: 'Иметь 5 лунных баз',
+    icon: '🌙',
+    check: (s) => (s.buildings['moonbase'] ?? 0) >= 5,
+  },
+  {
+    id: 'blackhole-1',
+    name: 'Горизонт событий',
+    desc: 'Иметь хотя бы одну чёрную дыру',
+    icon: '🕳️',
+    check: (s) => (s.buildings['blackhole'] ?? 0) >= 1,
+  },
+  {
+    id: 'prestige-1',
+    name: 'Сверхновая',
+    desc: 'Совершить первый престиж',
+    icon: '💥',
+    check: (s) => s.prestigeCount >= 1,
+  },
+];
