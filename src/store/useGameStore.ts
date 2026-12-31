@@ -211,7 +211,9 @@ export function clickPower(s: CalcState, now = Date.now()): number {
     2 ** (s.lab['finger'] ?? 0) *
     achievementMult(s) *
     (1 + artifactBonuses(s.artifacts ?? []).click);
-  if (s.frenzyUntil > now) mult *= FRENZY_MULT;
+  if (s.frenzyUntil > now) {
+    mult *= FRENZY_MULT * (1 + artifactBonuses(s.artifacts ?? []).frenzy);
+  }
   return base * mult;
 }
 
@@ -251,8 +253,8 @@ export const COMBO_MAX = 50;
 /** Каждое очко комбо даёт +2% к клику (макс +98% на 50) */
 export const COMBO_BONUS = 0.02;
 
-export function comboMult(combo: number): number {
-  return 1 + Math.max(0, combo - 1) * COMBO_BONUS;
+export function comboMult(combo: number, bonus = 0): number {
+  return 1 + Math.max(0, combo - 1) * (COMBO_BONUS + bonus);
 }
 
 export function offlineCapMs(s: CalcState): number {
@@ -348,7 +350,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const now = Date.now();
     const combo = now - s.lastClickAt < COMBO_WINDOW_MS ? Math.min(s.combo + 1, COMBO_MAX) : 1;
     const isCrit = Math.random() < critChance(s);
-    let gain = clickPower(s, now) * comboMult(combo);
+    let gain =
+      clickPower(s, now) * comboMult(combo, artifactBonuses(s.artifacts ?? []).combo);
     if (isCrit) gain *= critMult(s);
     set((st) => ({
       dust: st.dust + gain,
@@ -471,7 +474,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
         frenzyUntil: Math.max(st.frenzyUntil, now) + durMs,
         stats: { ...st.stats, cometsCaught: st.stats.cometsCaught + 1 },
       }));
-      toast = { icon: '🔥', title: 'Исступление!', text: `Клик ×${FRENZY_MULT} на ${Math.round(durMs / 1000)} с` };
+      const frenzyPower = FRENZY_MULT * (1 + artifactBonuses(s.artifacts ?? []).frenzy);
+      toast = {
+        icon: '🔥',
+        title: 'Исступление!',
+        text: `Клик ×${frenzyPower.toFixed(2).replace('.', ',')} на ${Math.round(durMs / 1000)} с`,
+      };
     } else {
       set((st) => ({
         overdriveUntil: Math.max(st.overdriveUntil, now) + OVERDRIVE_MS,

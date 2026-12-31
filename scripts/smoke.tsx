@@ -163,7 +163,7 @@ check('import: ядра восстановлены', store.getState().kernels ==
 check('import: мусор отклонён', store.getState().importSave('not json') === false);
 
 // --- артефакты ---
-check('артефакты: всего 12', ARTIFACTS.length === 12);
+check('артефакты: всего 24', ARTIFACTS.length === 24);
 check('бонусы пустые', artifactBonuses([]).click === 0 && artifactBonuses([]).buildings === 0);
 check('бонус stardust: +5% клик', artifactBonuses(['stardust']).click === 0.05);
 check('бонус crown: +50% клик и здания', artifactBonuses(['cosmic-crown']).click === 0.5 && artifactBonuses(['cosmic-crown']).buildings === 0.5);
@@ -173,6 +173,11 @@ check('clickPower с артефактом: ×1.05', Math.abs(clickPower({ ...bas
 check('perSecond с артефактом: +8%', Math.abs(perSecond({ ...baseCalc, artifacts: ['moon-crystal'], buildings: { drone: 1 } }) - 0.108) < 1e-9);
 check('critChance с артефактом: 4%', Math.abs(critChance({ ...baseCalc, artifacts: ['lens'] }) - 0.04) < 1e-9);
 check('offlineRate с артефактом: 0.6', Math.abs(offlineRate({ ...baseCalc, artifacts: ['hourglass'] }) - 0.6) < 1e-9);
+check('comboMult с артефактом: 50 → ×2.48', Math.abs(comboMult(COMBO_MAX, 0.004) - (1 + 49 * 0.024)) < 1e-9);
+check('frenzy с артефактом: ×7 → ×8.75', Math.abs(clickPower({ ...baseCalc, artifacts: ['hypernova'], frenzyUntil: Date.now() + 5000 }) - 8.75) < 1e-9);
+check('бонусы combo/frenzy суммируются', artifactBonuses(['meteor-dust', 'tempo-engine']).combo === 0.024 && artifactBonuses(['hypernova', 'heart-of-universe']).frenzy === 0.65);
+check('все 24 id уникальны', new Set(ARTIFACTS.map((a) => a.id)).size === 24);
+check('артефакт: есть 4 редкости', new Set(ARTIFACTS.map((a) => a.rarity)).size === 4);
 
 // выпадение артефакта при престиже (фиксируем Math.random = 0)
 store.getState().resetAll();

@@ -1,5 +1,6 @@
 import { useGameStore } from '../store/useGameStore';
 import { ARTIFACTS, RARITY_META, artifactBonuses } from '../logic/artifacts';
+import { COMBO_BONUS } from '../store/useGameStore';
 
 export function Artifacts() {
   const owned = useGameStore((s) => s.artifacts);
@@ -28,6 +29,16 @@ export function Artifacts() {
           {bonuses.offline > 0 && (
             <span className="chip chip-gold">
               +{Math.round(bonuses.offline * 100)}% офлайн
+            </span>
+          )}
+          {bonuses.combo > 0 && (
+            <span className="chip chip-combo">
+              +{Math.round((bonuses.combo / COMBO_BONUS) * 100)}% комбо
+            </span>
+          )}
+          {bonuses.frenzy > 0 && (
+            <span className="chip chip-buff">
+              +{Math.round(bonuses.frenzy * 100)}% исступление
             </span>
           )}
           {owned.length === 0 && (

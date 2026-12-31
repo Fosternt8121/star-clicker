@@ -1,4 +1,5 @@
 import { useGameStore, perSecond, clickPower, comboMult, ACHIEVEMENT_BONUS } from '../store/useGameStore';
+import { artifactBonuses } from '../logic/artifacts';
 import { formatNumber, formatRate } from '../logic/format';
 
 export function StatsHeader() {
@@ -23,7 +24,7 @@ export function StatsHeader() {
         <span className="chip">👆 +{formatNumber(cp)}/клик</span>
         {combo >= 3 && (
           <span className="chip chip-combo">
-            🔥 ×{comboMult(combo).toFixed(2).replace('.', ',')} комбо ({combo})
+            🔥 ×{comboMult(combo, artifactBonuses(state.artifacts ?? []).combo).toFixed(2).replace('.', ',')} комбо ({combo})
           </span>
         )}
         {autoRate > 0 && (

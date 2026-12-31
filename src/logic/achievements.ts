@@ -170,11 +170,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => s.artifacts >= 5,
   },
   {
+    id: 'artifacts-12',
+    name: 'Знаток реликвий',
+    desc: 'Найти 12 артефактов',
+    icon: '🎖️',
+    check: (s) => s.artifacts >= 12,
+  },
+  {
     id: 'artifacts-all',
     name: 'Хранитель реликвий',
-    desc: 'Собрать все 12 артефактов',
+    desc: 'Собрать все 24 артефакта',
     icon: '🏆',
-    check: (s) => s.artifacts >= 12,
+    check: (s) => s.artifacts >= 24,
   },
   {
     id: 'ps-1m',

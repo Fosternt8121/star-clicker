@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { FRENZY_MULT, OVERDRIVE_MULT } from '../logic/comets';
+import { artifactBonuses } from '../logic/artifacts';
 
 function fmtLeft(ms: number): string {
   const s = Math.ceil(ms / 1000);
@@ -12,6 +13,7 @@ function fmtLeft(ms: number): string {
 export function BuffBar() {
   const frenzyUntil = useGameStore((s) => s.frenzyUntil);
   const overdriveUntil = useGameStore((s) => s.overdriveUntil);
+  const artifacts = useGameStore((s) => s.artifacts);
   const [, force] = useState(0);
 
   useEffect(() => {
@@ -23,7 +25,12 @@ export function BuffBar() {
   const now = Date.now();
   const chips: { icon: string; label: string; left: number }[] = [];
   if (frenzyUntil > now) {
-    chips.push({ icon: '🔥', label: `Исступление ×${FRENZY_MULT}`, left: frenzyUntil - now });
+    const frenzyPower = FRENZY_MULT * (1 + artifactBonuses(artifacts ?? []).frenzy);
+    chips.push({
+      icon: '🔥',
+      label: `Исступление ×${frenzyPower.toFixed(2).replace('.', ',')}`,
+      left: frenzyUntil - now,
+    });
   }
   if (overdriveUntil > now) {
     chips.push({ icon: '⚡', label: `Сверхразгон ×${OVERDRIVE_MULT}`, left: overdriveUntil - now });

@@ -14,6 +14,10 @@ export interface ArtifactBonus {
   crit?: number;
   /** Прибавка к офлайн-доходу (доля) */
   offline?: number;
+  /** Прибавка к бонусу за каждое очко комбо (доля: 0.004 = +20% к базовым 2%) */
+  combo?: number;
+  /** Прибавка к силе исступления (доля: 0.25 = ×7 → ×8.75) */
+  frenzy?: number;
 }
 
 export interface ArtifactDef {
@@ -26,7 +30,7 @@ export interface ArtifactDef {
 }
 
 export const ARTIFACTS: ArtifactDef[] = [
-  // обычные
+  // ---------- обычные ----------
   {
     id: 'stardust',
     name: 'Звёздная пылинка',
@@ -59,7 +63,39 @@ export const ARTIFACTS: ArtifactDef[] = [
     rarity: 'common',
     bonus: { offline: 0.1 },
   },
-  // редкие
+  {
+    id: 'spark',
+    name: 'Искра',
+    desc: '+6% к силе клика',
+    icon: '⚡',
+    rarity: 'common',
+    bonus: { click: 0.06 },
+  },
+  {
+    id: 'solar-battery',
+    name: 'Солнечная батарея',
+    desc: '+6% к доходу зданий',
+    icon: '🔋',
+    rarity: 'common',
+    bonus: { buildings: 0.06 },
+  },
+  {
+    id: 'glass-eye',
+    name: 'Стеклянный глаз',
+    desc: '+1,5% к шансу крита',
+    icon: '👁️',
+    rarity: 'common',
+    bonus: { crit: 0.015 },
+  },
+  {
+    id: 'meteor-dust',
+    name: 'Метеорная крупица',
+    desc: '+20% к бонусу комбо',
+    icon: '🌠',
+    rarity: 'common',
+    bonus: { combo: 0.004 },
+  },
+  // ---------- редкие ----------
   {
     id: 'comet-shard',
     name: 'Осколок кометы',
@@ -92,7 +128,39 @@ export const ARTIFACTS: ArtifactDef[] = [
     rarity: 'rare',
     bonus: { offline: 0.2 },
   },
-  // эпические
+  {
+    id: 'pulse-ring',
+    name: 'Пульсарное кольцо',
+    desc: '+15% к силе клика',
+    icon: '📡',
+    rarity: 'rare',
+    bonus: { click: 0.15 },
+  },
+  {
+    id: 'star-forge',
+    name: 'Звёздная кузня',
+    desc: '+18% к доходу зданий',
+    icon: '🔥',
+    rarity: 'rare',
+    bonus: { buildings: 0.18 },
+  },
+  {
+    id: 'plasma-flask',
+    name: 'Плазменная колба',
+    desc: '+40% к бонусу комбо',
+    icon: '🧪',
+    rarity: 'rare',
+    bonus: { combo: 0.008 },
+  },
+  {
+    id: 'ice-core',
+    name: 'Ледяное ядро',
+    desc: '+15% к офлайн-доходу',
+    icon: '🧊',
+    rarity: 'rare',
+    bonus: { offline: 0.15 },
+  },
+  // ---------- эпические ----------
   {
     id: 'singularity',
     name: 'Сингулярность',
@@ -117,7 +185,31 @@ export const ARTIFACTS: ArtifactDef[] = [
     rarity: 'epic',
     bonus: { crit: 0.06 },
   },
-  // легендарный
+  {
+    id: 'hypernova',
+    name: 'Гиперновая',
+    desc: '+25% к силе исступления',
+    icon: '💥',
+    rarity: 'epic',
+    bonus: { frenzy: 0.25 },
+  },
+  {
+    id: 'chronos',
+    name: 'Хронос',
+    desc: '+30% к офлайн-доходу',
+    icon: '⏱️',
+    rarity: 'epic',
+    bonus: { offline: 0.3 },
+  },
+  {
+    id: 'tempo-engine',
+    name: 'Двигатель темпа',
+    desc: '+100% к бонусу комбо',
+    icon: '⚙️',
+    rarity: 'epic',
+    bonus: { combo: 0.02 },
+  },
+  // ---------- легендарные ----------
   {
     id: 'cosmic-crown',
     name: 'Космическая корона',
@@ -125,6 +217,14 @@ export const ARTIFACTS: ArtifactDef[] = [
     icon: '👑',
     rarity: 'legendary',
     bonus: { click: 0.5, buildings: 0.5 },
+  },
+  {
+    id: 'heart-of-universe',
+    name: 'Сердце Вселенной',
+    desc: '+40% к клику, зданиям и исступлению',
+    icon: '❤️‍🔥',
+    rarity: 'legendary',
+    bonus: { click: 0.4, buildings: 0.4, frenzy: 0.4 },
   },
 ];
 
@@ -143,11 +243,20 @@ export interface ArtifactBonuses {
   buildings: number;
   crit: number;
   offline: number;
+  combo: number;
+  frenzy: number;
 }
 
 /** Суммарные бонусы от найденных артефактов */
 export function artifactBonuses(owned: string[]): ArtifactBonuses {
-  const total: ArtifactBonuses = { click: 0, buildings: 0, crit: 0, offline: 0 };
+  const total: ArtifactBonuses = {
+    click: 0,
+    buildings: 0,
+    crit: 0,
+    offline: 0,
+    combo: 0,
+    frenzy: 0,
+  };
   for (const id of owned) {
     const def = ARTIFACTS.find((a) => a.id === id);
     if (!def) continue;
@@ -155,6 +264,8 @@ export function artifactBonuses(owned: string[]): ArtifactBonuses {
     total.buildings += def.bonus.buildings ?? 0;
     total.crit += def.bonus.crit ?? 0;
     total.offline += def.bonus.offline ?? 0;
+    total.combo += def.bonus.combo ?? 0;
+    total.frenzy += def.bonus.frenzy ?? 0;
   }
   return total;
 }
